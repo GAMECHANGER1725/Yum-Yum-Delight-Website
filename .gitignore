@@ -1,2 +1,5 @@
 # Local Netlify folder
 .netlify
+
+# Private invoicing automation lives in its own private repo
+invoicing/
