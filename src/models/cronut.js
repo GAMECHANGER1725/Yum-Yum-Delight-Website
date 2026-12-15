@@ -1,18 +1,9 @@
 // The Melties cronut, built in code to match Yum_Yum_Products/Malteser_Cronut.png.
 // Units: the dough has radius 1 and stands on y = 0. `detail` 1 is film quality; lower it for live scenes.
-import { BufferAttribute, BufferGeometry, Color, Group, Mesh, MeshPhysicalMaterial, MeshStandardMaterial, IcosahedronGeometry } from 'three';
+import { BufferAttribute, Color, Group, Mesh, MeshPhysicalMaterial, MeshStandardMaterial, IcosahedronGeometry } from 'three';
 import { mergeVertices } from 'three/addons/utils/BufferGeometryUtils.js';
-import { ImprovedNoise } from 'three/addons/math/ImprovedNoise.js';
 import { warmShadows } from '../js/three/materials.js';
-
-const perlin = new ImprovedNoise();
-const noise = (x, y, z) => perlin.noise(x + 31.7, y + 17.3, z + 5.1);
-const clamp = (v, a = 0, b = 1) => Math.min(b, Math.max(a, v));
-const smooth = (a, b, v) => {
-  const t = clamp((v - a) / (b - a));
-  return t * t * (3 - 2 * t);
-};
-const TAU = Math.PI * 2;
+import { clamp, grid, joinSeam, noise, roughByVertex, smooth, TAU } from './surface.js';
 
 export const HEIGHT = 0.98;
 const BANDS = 10;
@@ -85,62 +76,6 @@ function side(a, y0) {
   const crease = clamp(0.28 * big.crease + 0.75 * deep + 0.4 * fine);
   const shine = smooth(-0.05, 0.4, around(a, y, 5, 14, 11) + 0.25 * smooth(0.6, 1, y));
   return { out, shade: clamp(shade, 0.04, 0.97), crease, shine: Math.max(shine, flecks, chipEdge) };
-}
-
-/** A surface from a grid of points. Colours and roughness travel with the vertices. */
-function grid(cols, rows, point) {
-  const n = (cols + 1) * (rows + 1);
-  const position = new Float32Array(n * 3);
-  const color = new Float32Array(n * 3);
-  const rough = new Float32Array(n);
-  const index = new Uint32Array(cols * rows * 6);
-  const c = new Color();
-  for (let r = 0, k = 0; r <= rows; r++) {
-    for (let i = 0; i <= cols; i++, k++) {
-      const p = point((i % cols) / cols * TAU, r / rows, c);
-      position.set(p.at, k * 3);
-      color.set([c.r, c.g, c.b], k * 3);
-      rough[k] = p.rough ?? 0;
-    }
-  }
-  for (let r = 0, k = 0; r < rows; r++) {
-    for (let i = 0; i < cols; i++) {
-      const a = r * (cols + 1) + i;
-      index.set([a, a + cols + 1, a + 1, a + 1, a + cols + 1, a + cols + 2], k);
-      k += 6;
-    }
-  }
-  const g = new BufferGeometry();
-  g.setAttribute('position', new BufferAttribute(position, 3));
-  g.setAttribute('color', new BufferAttribute(color, 3));
-  g.setAttribute('rough', new BufferAttribute(rough, 1));
-  g.setIndex(new BufferAttribute(index, 1));
-  g.computeVertexNormals();
-  joinSeam(g, cols, rows);
-  return g;
-}
-
-/** Smooths the seam where the grid meets itself. */
-function joinSeam(g, cols, rows) {
-  const normal = g.attributes.normal;
-  for (let r = 0; r <= rows; r++) {
-    const a = r * (cols + 1);
-    const b = a + cols;
-    const v = [0, 1, 2].map((j) => normal.array[a * 3 + j] + normal.array[b * 3 + j]);
-    const l = Math.hypot(...v) || 1;
-    for (const k of [a, b]) normal.setXYZ(k, v[0] / l, v[1] / l, v[2] / l);
-  }
-}
-
-/** Roughness per vertex, so crust has shiny and matt patches without a texture. */
-function roughByVertex(material) {
-  material.onBeforeCompile = (shader) => {
-    shader.vertexShader = shader.vertexShader.replace('#include <common>', '#include <common>\nattribute float rough;\nvarying float vRough;')
-      .replace('#include <begin_vertex>', '#include <begin_vertex>\nvRough = rough;');
-    shader.fragmentShader = shader.fragmentShader.replace('#include <common>', '#include <common>\nvarying float vRough;')
-      .replace('#include <roughnessmap_fragment>', '#include <roughnessmap_fragment>\nroughnessFactor = vRough;');
-  };
-  return material;
 }
 
 /** The pastry isn't a perfect circle. The glaze follows the same outline. */

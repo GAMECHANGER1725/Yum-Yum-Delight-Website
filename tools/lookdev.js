@@ -1,8 +1,9 @@
-// Dev only, never built. /tools/lookdev.html?view=photo or ?view=site renders the cronut for the G1 gate.
+// Dev only, never built. /tools/lookdev.html?view=photo or ?view=site renders a model at full detail. ?model=cronut or croissant.
 import {
   ACESFilmicToneMapping, BackSide, BoxGeometry, Color, DirectionalLight, Mesh, MeshBasicMaterial, NeutralToneMapping, PCFShadowMap,
   PerspectiveCamera, PlaneGeometry, PMREMGenerator, Scene, ShadowMaterial, WebGLRenderer,
 } from 'three';
+import { croissant } from '../src/models/croissant.js';
 import { cronut } from '../src/models/cronut.js';
 
 const q = new URLSearchParams(location.search);
@@ -57,13 +58,18 @@ scene.add(sun);
 const floor = new Mesh(new PlaneGeometry(12, 12), new ShadowMaterial({ opacity: site ? 0.5 : 0.28, color: site ? '#0b0602' : '#3a2a20' }));
 floor.rotation.x = -Math.PI / 2;
 floor.receiveShadow = true;
-scene.add(floor, cronut(Number(q.get('detail') ?? 1), Number(q.get('warmth') ?? (site ? 0.3 : 1))));
+const roll = q.get('model') === 'croissant';
+const model = (roll ? croissant : cronut)(Number(q.get('detail') ?? 1), Number(q.get('warmth') ?? (site || roll ? 0.3 : 1)));
+model.rotation.y = (Number(q.get('turn') ?? 0) * Math.PI) / 180;
+if (roll && !site) sun.position.set(2.2, 5, -1.6); // the croissant's photo is lit from behind its right shoulder
+scene.add(floor, model);
 
 const camera = new PerspectiveCamera(Number(q.get('fov') ?? 21), 1, 0.1, 50);
 const up = (Number(q.get('up') ?? 34) * Math.PI) / 180;
 const far = Number(q.get('far') ?? 6.2);
-camera.position.set(0, 0.55 + Math.sin(up) * far, Math.cos(up) * far);
-camera.lookAt(0, 0.55, 0);
+const middle = roll ? 0.3 : 0.55;
+camera.position.set(0, middle + Math.sin(up) * far, Math.cos(up) * far);
+camera.lookAt(0, middle, 0);
 
 // Soft light: many renders, each with the key moved a little and a sky light from a new direction, averaged.
 const sky = new DirectionalLight(site ? '#c4a68a' : '#ffffff', site ? Number(q.get('sky') ?? 1.25) : 2.1);

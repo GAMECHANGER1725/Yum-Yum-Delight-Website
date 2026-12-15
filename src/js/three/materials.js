@@ -26,15 +26,31 @@ export function crust(color, detail) {
   }
   color.colorSpace = SRGBColorSpace;
   color.anisotropy = detail.anisotropy = 4;
-  const material = new MeshStandardMaterial({ vertexColors: true, map: color, normalMap: detail, shadowSide: DoubleSide });
+  return warmShadows(baked(new MeshStandardMaterial({ vertexColors: true, map: color, normalMap: detail, shadowSide: DoubleSide })), 0.3);
+}
+
+/** The croissant's crust. A clear coat costs a second highlight per pixel, so phones go without. */
+export function croissantCrust(color, detail, light) {
+  color.colorSpace = SRGBColorSpace;
+  color.anisotropy = detail.anisotropy = 4;
+  const maps = { map: color, normalMap: detail };
+  return warmShadows(baked(light ? new MeshStandardMaterial(maps) : new MeshPhysicalMaterial({ ...maps, clearcoat: 0.3, clearcoatRoughness: 0.3 })), 0.3);
+}
+
+/** Reads roughness from the detail map's blue, and the surface tilt from its red and green. */
+function baked(material) {
   material.onBeforeCompile = (shader) => {
     shader.fragmentShader = shader.fragmentShader
       .replace('#include <roughnessmap_fragment>', '#include <roughnessmap_fragment>\nroughnessFactor = texture2D(normalMap, vNormalMapUv).b;')
       .replace('#include <normal_fragment_maps>', `
         vec2 slope = texture2D(normalMap, vNormalMapUv).rg * 2.0 - 1.0;
-        normal = normalize(tbn * vec3(slope, sqrt(max(0.05, 1.0 - dot(slope, slope)))));`);
+        normal = normalize(tbn * vec3(slope, sqrt(max(0.05, 1.0 - dot(slope, slope)))));`)
+      .replace('#include <clearcoat_normal_fragment_begin>', `
+        #ifdef USE_CLEARCOAT
+          vec3 clearcoatNormal = normal; // blisters break up the shine too
+        #endif`);
   };
-  return warmShadows(material, 0.3);
+  return material;
 }
 
 // The dough and glaze are open shells, so both cast shadows from both sides. Otherwise the shadow has holes.
