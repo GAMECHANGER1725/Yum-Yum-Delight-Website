@@ -1,3 +1,5 @@
+import './forms.js';
+
 // Phone menu: <details> works without this. Escape and clicks outside close it too.
 const menu = document.querySelector('.nav-phone');
 addEventListener('keydown', (e) => {
@@ -7,6 +9,65 @@ addEventListener('keydown', (e) => {
 });
 addEventListener('click', (e) => {
   if (menu.open && (!menu.contains(e.target) || e.target.closest('a'))) menu.open = false;
+});
+
+// One gold button in view at a time: the header's turns gold once the page's own has scrolled away.
+const header = document.querySelector('.site-header');
+const goldInView = new Set();
+const goldObserver = new IntersectionObserver((entries) => {
+  for (const e of entries) goldInView[e.isIntersecting ? 'add' : 'delete'](e.target);
+  header.classList.toggle('is-gold', !goldInView.size);
+}, { rootMargin: '-80px 0px 0px' });
+document.querySelectorAll('main .btn-gold').forEach((b) => goldObserver.observe(b));
+
+// Price list tabs: mark the category being read and slide the underline to it.
+const tabs = document.querySelector('.tabs');
+if (tabs) {
+  const marker = tabs.querySelector('.tab-marker');
+  const list = tabs.querySelector('ul');
+  const links = [...tabs.querySelectorAll('a')];
+  let current;
+  const place = () => {
+    if (!current) return;
+    marker.style.transform = `translate(${current.offsetLeft}px, ${current.offsetTop + current.offsetHeight - 6}px) scaleX(${current.offsetWidth / 100})`;
+  };
+  const select = (link) => {
+    if (!link || link === current) return;
+    current?.removeAttribute('aria-current');
+    current = link;
+    current.setAttribute('aria-current', 'true');
+    place();
+    if (list.scrollWidth > list.clientWidth) list.scrollTo({ left: link.offsetLeft - 20 });
+  };
+  const sections = links.map((a) => document.querySelector(a.hash));
+  const read = () => {
+    const line = innerHeight * 0.4;
+    select(links[Math.max(0, sections.findLastIndex((s) => s.getBoundingClientRect().top < line))]);
+  };
+  let queued = false;
+  addEventListener('scroll', () => {
+    if (queued) return;
+    queued = true;
+    requestAnimationFrame(() => {
+      queued = false;
+      read();
+    });
+  }, { passive: true });
+  addEventListener('resize', place);
+  document.fonts.ready.then(place);
+  read();
+}
+
+// Pointing at a price row lifts that product's photo.
+document.querySelectorAll('.category').forEach((section) => {
+  let tile;
+  const point = (row) => {
+    tile?.classList.remove('is-pointed');
+    tile = row && section.querySelector(`.tile[href="#${row.id}"]`);
+    tile?.classList.add('is-pointed');
+  };
+  section.addEventListener('pointerover', (e) => e.pointerType === 'mouse' && point(e.target.closest('tr[id]')));
+  section.addEventListener('pointerleave', () => point(null));
 });
 
 // Set on every page and in every mode, for site-check and browser-check.
