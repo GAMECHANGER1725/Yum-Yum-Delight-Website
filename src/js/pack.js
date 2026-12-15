@@ -8,15 +8,16 @@ if (section) {
   const stills = [...el.querySelectorAll('img[data-at]')].map((i) => Number(i.dataset.at));
   const wide = matchMedia('(min-width: 64rem)');
 
-  /** Beside the steps, each step's picture is complete as the step reaches the middle of the screen. */
+  /** Beside the steps, each action starts as its step becomes the current one, halfway from the step before, then holds until the next. */
   const beside = () => {
     const line = innerHeight * 0.52;
     const middles = steps.map((s) => {
       const r = s.getBoundingClientRect();
       return r.top + r.height / 2;
     });
-    const points = [middles[0] + (middles[1] - middles[0]) * -0.75, ...middles];
-    const values = [0, ...stills];
+    const [a, b, c] = middles;
+    const points = [a - (b - a) * 0.75, a, (a + b) / 2, b + (c - b) * 0.2, (b + c) / 2, c];
+    const values = [0, stills[0], stills[0], stills[1], stills[1], stills[2]];
     const i = points.findIndex((y) => y > line);
     if (i === 0) return 0;
     if (i < 0) return 1;
@@ -27,7 +28,7 @@ if (section) {
     const r = el.getBoundingClientRect();
     return (innerHeight * 0.92 - (r.top + r.height / 2)) / (innerHeight * 0.56);
   };
-  // Underlines the step being read.
+  // Turns the number of the step being read gold.
   let queued = false;
   const mark = () => {
     queued = false;

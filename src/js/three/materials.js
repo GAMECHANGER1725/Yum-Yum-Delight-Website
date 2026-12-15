@@ -1,5 +1,5 @@
 // Materials for the live scenes. Colours come from the G1 cronut, which was matched to the bakery's own photo.
-import { MeshPhysicalMaterial, MeshStandardMaterial, RepeatWrapping, SRGBColorSpace } from 'three';
+import { DoubleSide, MeshPhysicalMaterial, MeshStandardMaterial, RepeatWrapping, SRGBColorSpace } from 'three';
 
 /** Light passes through pastry, so its shadows turn deep orange. Plain shading would turn them olive. */
 export function warmShadows(material, strength) {
@@ -26,7 +26,7 @@ export function crust(color, detail) {
   }
   color.colorSpace = SRGBColorSpace;
   color.anisotropy = detail.anisotropy = 4;
-  const material = new MeshStandardMaterial({ vertexColors: true, map: color, normalMap: detail });
+  const material = new MeshStandardMaterial({ vertexColors: true, map: color, normalMap: detail, shadowSide: DoubleSide });
   material.onBeforeCompile = (shader) => {
     shader.fragmentShader = shader.fragmentShader
       .replace('#include <roughnessmap_fragment>', '#include <roughnessmap_fragment>\nroughnessFactor = texture2D(normalMap, vNormalMapUv).b;')
@@ -37,10 +37,12 @@ export function crust(color, detail) {
   return warmShadows(material, 0.3);
 }
 
+// The dough and glaze are open shells, so both cast shadows from both sides. Otherwise the shadow has holes.
+
 /** A clear coat costs a second highlight per pixel, so phones go without. */
 export const glaze = (light) => (light
   ? new MeshStandardMaterial({ color: '#2e1106', roughness: 0.13 })
-  : new MeshPhysicalMaterial({ color: '#2e1106', roughness: 0.17, clearcoat: 1, clearcoatRoughness: 0.07, specularIntensity: 0.8 }));
+  : new MeshPhysicalMaterial({ color: '#2e1106', roughness: 0.17, clearcoat: 1, clearcoatRoughness: 0.07, specularIntensity: 0.8, shadowSide: DoubleSide }));
 
 export const milkChocolate = (light) => (light
   ? new MeshStandardMaterial({ color: '#82533f', roughness: 0.36 })

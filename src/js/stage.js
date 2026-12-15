@@ -30,8 +30,8 @@ export function stage(el, scene, { waitForTouch = false, progress } = {}) {
     const show = () => {
       queued = false;
       const p = at();
-      const nearest = stills.reduce((a, b) => (Math.abs(b.dataset.at - p) < Math.abs(a.dataset.at - p) ? b : a));
-      stills.forEach((s) => s.classList.toggle('is-shown', s === nearest));
+      const next = stills.find((s) => s.dataset.at >= p) ?? stills.at(-1); // the picture the scene is on its way to
+      stills.forEach((s) => s.classList.toggle('is-shown', s === next));
     };
     addEventListener('scroll', () => {
       if (queued) return;

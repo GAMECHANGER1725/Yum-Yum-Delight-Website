@@ -93,7 +93,7 @@ export async function mount({ el, view, canvas, gl, build, query, light, fail, p
     shade.onBeforeCompile = (shader) => {
       shader.vertexShader = shader.vertexShader.replace('void main() {', 'varying vec2 vFloor;\nvoid main() {\nvFloor = position.xz;');
       shader.fragmentShader = shader.fragmentShader.replace('void main() {', 'varying vec2 vFloor;\nvoid main() {')
-        .replace('#include <tonemapping_fragment>', 'gl_FragColor.a *= 1.0 - smoothstep(0.95, 1.6, length(vFloor));\n#include <tonemapping_fragment>');
+        .replace('#include <tonemapping_fragment>', 'gl_FragColor.a *= 1.0 - smoothstep(0.85, 1.3, length(vFloor));\n#include <tonemapping_fragment>');
     };
     const floor = new Mesh(new PlaneGeometry(12, 12).rotateX(-Math.PI / 2), shade);
     floor.receiveShadow = true;
@@ -146,11 +146,12 @@ export async function mount({ el, view, canvas, gl, build, query, light, fail, p
     camera.near = distance / 10;
     camera.far = distance * 4;
     camera.lookAt(...fit.target);
-    camera.updateProjectionMatrix();
+    // A canvas may be taller than its stage box, so things can enter from above. What's inside the box stays put.
+    camera.setViewOffset(width, height, canvas.offsetLeft, canvas.offsetTop, canvas.clientWidth, canvas.clientHeight); // also updates the projection
   };
   const size = () => {
     if (!view.clientWidth || !view.clientHeight) return;
-    renderer.setSize(view.clientWidth, view.clientHeight, false);
+    renderer.setSize(canvas.clientWidth, canvas.clientHeight, false);
     aim();
   };
   const pose = (p) => {

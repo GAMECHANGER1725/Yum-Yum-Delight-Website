@@ -22,8 +22,15 @@ for (const still of STILLS.filter((s) => !only || s.file.includes(only))) {
   await page.locator('[data-stage]').first().scrollIntoViewIfNeeded();
   await page.waitForFunction(() => window.__app, null, { timeout: 20000 });
   const png = await page.evaluate(() => {
-    window.__app.draw();
-    return window.__app.renderer.domElement.toDataURL('image/png').split(',')[1];
+    const { draw, renderer: { domElement: canvas } } = window.__app;
+    draw();
+    // Only the stage box: a canvas can be taller, to let things enter from above.
+    const box = document.createElement('canvas');
+    const scale = canvas.width / canvas.clientWidth;
+    box.width = canvas.width;
+    box.height = Math.round(canvas.parentElement.clientHeight * scale);
+    box.getContext('2d').drawImage(canvas, 0, Math.round(canvas.offsetTop * scale));
+    return box.toDataURL('image/png').split(',')[1];
   });
   await sharp(Buffer.from(png, 'base64')).resize({ width: still.to }).webp({ quality: still.quality ?? 80, alphaQuality: 80, effort: 6 }).toFile(still.file);
   const kb = statSync(still.file).size / 1024;

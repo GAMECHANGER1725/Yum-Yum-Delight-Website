@@ -10,10 +10,13 @@ const LENGTH = 6.7;
 const DEPTH = 4.5;
 const HEIGHT = 1.62;
 const CARD = 0.06;
+const DROP = 12; // high enough that each cronut starts above the canvas
 const SHORT_FLAP = 1.7;
 const PARCHMENT = new Color('#f5f0e8');
-const INSIDE = new Color('#cdb08c');
-const GOLD = new Color('#c18e51');
+// Greyer than they look on screen: the warm light adds the rest. Brand wants the inside to show as about #D2AC80 and the tape as #B8823F.
+const INSIDE = new Color('#b7ada0');
+const GOLD = new Color('#9e8456');
+const CREASE = new Color('#c9bda8');
 
 const { clamp, degToRad, lerp, smoothstep } = MathUtils;
 /** 0 to 1 as p goes from a to b, easing at both ends. */
@@ -25,8 +28,8 @@ const land = (t) => (t < 0.72 ? 1 - (t / 0.72) ** 2 : 0.035 * Math.sin(((t - 0.7
 const SIDES = [
   { out: new Vector3(1, 0, 0), reach: LENGTH / 2, span: DEPTH, flap: SHORT_FLAP, open: 32, up: [0.02, 0.2], shut: [0.67, 0.78] },
   { out: new Vector3(-1, 0, 0), reach: LENGTH / 2, span: DEPTH, flap: SHORT_FLAP, open: 32, up: [0.05, 0.23], shut: [0.69, 0.8] },
-  { out: new Vector3(0, 0, -1), reach: DEPTH / 2, span: LENGTH, flap: DEPTH / 2, open: 58, up: [0.08, 0.26], shut: [0.74, 0.86] },
-  { out: new Vector3(0, 0, 1), reach: DEPTH / 2, span: LENGTH, flap: DEPTH / 2, open: -38, up: [0.1, 0.28], shut: [0.77, 0.89] },
+  { out: new Vector3(0, 0, -1), reach: DEPTH / 2, span: LENGTH, flap: DEPTH / 2, open: 58, up: [0.08, 0.26], shut: [0.73, 0.86] },
+  { out: new Vector3(0, 0, 1), reach: DEPTH / 2, span: LENGTH, flap: DEPTH / 2, open: -38, up: [0.1, 0.28], shut: [0.75, 0.86] },
 ];
 const SPOTS = [[-1, -1], [1, -1], [0, -1], [-1, 1], [0, 1], [1, 1]].map(([x, z]) => [x * 2.16, z * 1.08]);
 
@@ -36,15 +39,15 @@ export default async function build({ scene, light }) {
   root.scale.setScalar(SCALE);
   scene.add(root);
 
-  // Base, four walls, four flaps and three strips of tape: one cube, drawn twelve times. Its upper face is the inside of the card.
+  // Base, four walls, four flaps, three strips of tape and eight creases: one cube, drawn 20 times. Its upper face is the inside of the card.
   const cube = new BoxGeometry(1, 1, 1);
   const face = new Float32Array(24 * 3);
   const white = new Color(1, 1, 1);
   const tint = new Color(INSIDE.r / PARCHMENT.r, INSIDE.g / PARCHMENT.g, INSIDE.b / PARCHMENT.b);
   for (let i = 0; i < 24; i++) (cube.attributes.normal.getY(i) > 0.5 ? tint : white).toArray(face, i * 3);
   cube.setAttribute('color', new BufferAttribute(face, 3));
-  const card = new InstancedMesh(cube, new MeshStandardMaterial({ vertexColors: true, roughness: 0.9 }), 12);
-  for (let i = 0; i < 12; i++) card.setColorAt(i, i < 9 ? PARCHMENT : GOLD);
+  const card = new InstancedMesh(cube, new MeshStandardMaterial({ vertexColors: true, roughness: 0.9 }), 20);
+  for (let i = 0; i < 20; i++) card.setColorAt(i, i < 9 ? PARCHMENT : i < 12 ? GOLD : CREASE);
 
   const many = (part_) => new InstancedMesh(part_.geometry, part_.material, SPOTS.length * part_.at.length);
   const pastries = Object.values(parts).map((p) => ({ mesh: many(p), at: p.at }));
@@ -80,6 +83,9 @@ export default async function build({ scene, light }) {
     across.crossVectors(along, inner);
     m.makeBasis(along, inner, across).setPosition(hinge.x + (along.x * length) / 2, hinge.y + (along.y * length) / 2, hinge.z + (along.z * length) / 2);
     card.setMatrixAt(i, m.multiply(own.makeScale(length, CARD, side.span - inset)));
+    // The crease along its hinge, just proud of the inside face.
+    m.makeBasis(along, inner, across).setPosition(hinge.x + along.x * 0.035 + inner.x * CARD * 0.52, hinge.y + along.y * 0.035 + inner.y * CARD * 0.52, hinge.z + along.z * 0.035 + inner.z * CARD * 0.52);
+    card.setMatrixAt(11 + i, m.multiply(own.makeScale(0.07, 0.004, side.span - inset)));
     hinge.addScaledVector(along, length);
   };
   const strip = (i, x, y, w, h) => card.setMatrixAt(i, m.makeScale(w || 1e-4, -(h || 1e-4), w && h ? -0.62 : 1e-4).setPosition(x, y, 0)); // turned over, so the plain side shows
@@ -97,7 +103,7 @@ export default async function build({ scene, light }) {
 
     SPOTS.forEach(([x, z], i) => {
       const t = clamp((p - 0.3 - i * 0.036) / 0.14, 0, 1);
-      own.makeRotationY(i * 2.4 + 0.4).scale(across.setScalar(t > 0 ? 1 : 1e-4)).setPosition(x, CARD + land(t) * 7.5, z);
+      own.makeRotationY(i * 2.4 + 0.4).scale(across.setScalar(t > 0 ? 1 : 1e-4)).setPosition(x, CARD + land(t) * DROP, z);
       for (const { mesh, at } of pastries) at.forEach((spot, k) => mesh.setMatrixAt(i * at.length + k, m.multiplyMatrices(own, spot)));
     });
 
@@ -124,8 +130,8 @@ export default async function build({ scene, light }) {
     cronut: SCALE,
     // The flat sheet is much bigger than the box, so the camera moves in as it folds.
     fit: (_, p) => {
-      const near = part(p, 0.04, 0.26);
-      const shut = part(p, 0.68, 0.9);
+      const near = part(p, 0.08, 0.3);
+      const shut = part(p, 0.82, 0.94); // not before the front flap is past upright, or its corner leaves the picture
       return {
         width: lerp(lerp(4.4, 3.35, near), 2.7, shut),
         height: lerp(lerp(2.7, 2.45, near), 1.9, shut),
