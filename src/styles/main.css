@@ -272,6 +272,15 @@
   .steps li { position: relative; max-width: 34rem; padding-left: 2.5rem; counter-increment: step; }
   .steps li::before { content: counter(step); position: absolute; left: 0; font: 700 1.375rem / 1.3 var(--font-display); }
   .steps b { display: block; font: 700 1.25rem / 1.35 var(--font-display); letter-spacing: -0.015em; }
+  /* A 3D stage: a still in a box of fixed shape, with the live canvas fading in over it. The caption shows in every state. */
+  .stage-view { position: relative; aspect-ratio: var(--stage-ratio, 1); }
+  .stage-view > :is(img, canvas) { position: absolute; inset: 0; width: 100%; height: 100%; }
+  .stage-view > img { object-fit: contain; }
+  .stage-view > canvas { opacity: 0; touch-action: pan-y; transition: opacity 300ms linear; }
+  .is-live > .stage-view > canvas { opacity: 1; }
+  .is-live > .stage-view > img { opacity: 0; transition: opacity 0s 300ms; }
+  .stage figcaption { margin-top: 0.75rem; font-size: var(--text-label); color: var(--color-cream-muted); }
+
   .example figcaption { margin-bottom: 0.75rem; font-weight: 700; }
   .email { background: var(--color-parchment-raised); border: 1px solid var(--line); }
   .email > p { max-width: none; padding: 0.75rem 1.25rem; border-bottom: 1px solid var(--line); overflow-wrap: anywhere; }
