@@ -3,7 +3,7 @@
 // Units: it's 2 long, about 1 wide, and lies on y = 0. x runs left tip to right tip, z towards the viewer.
 // It's one closed skin: the grid's columns follow the seams, so ridges stay crisp with few triangles.
 import { BufferAttribute, Color, Mesh, MeshPhysicalMaterial, Vector3 } from 'three';
-import { warmShadows } from '../js/three/materials.js';
+import { goldShine, warmShadows } from '../js/three/materials.js';
 import { clamp, grid, noise, roughByVertex, smooth, TAU } from './surface.js';
 
 /** Noise on the skin: `fx` sets how fine it is along the length, `fa` round the body. */
@@ -16,7 +16,7 @@ function layers(x, a, fx, fa, seed, count) {
 }
 
 // Half its width along its length. The left tip is a narrow finger; the right one is fuller.
-const WIDTH = [[-1, 0.055], [-0.93, 0.085], [-0.84, 0.125], [-0.7, 0.2], [-0.5, 0.305], [-0.28, 0.405], [-0.04, 0.475], [0.1, 0.48], [0.26, 0.45], [0.44, 0.385], [0.62, 0.3], [0.78, 0.215], [0.9, 0.13], [0.96, 0.088], [1, 0.06]];
+const WIDTH = [[-1, 0.09], [-0.93, 0.118], [-0.84, 0.15], [-0.7, 0.21], [-0.5, 0.305], [-0.28, 0.405], [-0.04, 0.475], [0.1, 0.48], [0.26, 0.45], [0.44, 0.385], [0.62, 0.3], [0.78, 0.215], [0.9, 0.135], [0.96, 0.105], [1, 0.085]];
 function width(x) {
   const i = clamp(WIDTH.findIndex(([at]) => at >= x), 1, WIDTH.length - 1);
   const [a, from] = WIDTH[i - 1];
@@ -25,13 +25,13 @@ function width(x) {
   const [before, after] = [WIDTH[Math.max(0, i - 2)], WIDTH[Math.min(WIDTH.length - 1, i + 1)]];
   const [m0, m1] = [((to - before[1]) / (b - before[0])) * (b - a), ((after[1] - from) / (after[0] - a)) * (b - a)];
   const curve = (2 * t ** 3 - 3 * t * t + 1) * from + (t ** 3 - 2 * t * t + t) * m0 + (3 * t * t - 2 * t ** 3) * to + (t ** 3 - t * t) * m1;
-  return curve * Math.sqrt(1 - clamp((Math.abs(x) - 0.93) / 0.07) ** 2.2); // the tips close to a small, soft point
+  return curve * Math.sqrt(1 - clamp((Math.abs(x) - 0.89) / 0.11) ** 2); // the tips close to a small, rounded point
 }
 
 // Where one turn of dough ends and the next shows: at the back, facing the camera, and at the front. Then its pale edge's width.
 const SEAMS = [
   [-0.82, -0.76, -0.7, 0.025], [-0.56, -0.54, -0.47, 0.035], [-0.22, -0.22, -0.2, 0.05],
-  [0.17, 0.11, -0.02, 0.085], [0.55, 0.43, 0.24, 0.07], [0.83, 0.73, 0.55, 0.04],
+  [0.17, 0.11, -0.02, 0.05], [0.55, 0.43, 0.24, 0.05], [0.83, 0.73, 0.55, 0.04],
 ].map(([back, mid, front, pale]) => ({ mid, lean: (front - back) / 2, bow: (front + back) / 2 - mid, pale }));
 const TURNS = SEAMS.length + 1;
 const MIDDLE = 3; // the widest turn is the last one rolled, so it lies over its neighbours
@@ -76,19 +76,19 @@ function skin(turn, s, a, detail) {
   const fibre = on(x, a, 60, 4 * girth, 84);
   const speck = layers(x, a, 40, 18 * girth, 118, 3);
   const calm = 0.35 + 0.65 * small; // the tips are too small for the larger patches
-  // The layers, end on: thin lines of uneven spacing that come and go.
+  // The layers, end on: thin lines in short, broken pieces.
   const along = fromLip * 120 + 0.9 * on(x, a, 3, 1.4 * girth, turn + 90);
-  const sheets = clamp(1.3 * noise(along, a * 0.9, turn + 91) + 0.9 * noise(along * 2.3, a * 2, turn + 92), -1, 1);
+  const sheets = clamp(1.3 * noise(along, a * 5, turn + 91) + 1.1 * noise(along * 1.7, a * 11, turn + 92), -1, 1);
   const flake = smooth(0.34, 0.42, on(x, a, 15, 8 * girth, 95) + 0.6 * on(x, a, 44, 22 * girth, 97)) * smooth(0.02, 0.3, on(x, a, 3, 1.5 * girth, 96)) * (1 - smooth(0.03, 0.2, Math.min(fromLip, toEdge)));
   const crown = 1 - pale;
-  const relief = crown * (0.009 * wrinkle + 0.011 * bubbles + 0.013 * pimples + 0.003 * speck) + pale * 0.0016 * sheets + 0.003 * flake;
+  const relief = crown * (0.009 * wrinkle + 0.011 * bubbles + 0.015 * pimples + 0.004 * speck) + pale * 0.0016 * sheets + 0.003 * flake;
 
   // Darkest on the crowns, where it bakes hardest, and golden near the seams and low on the front.
   const high = smooth(-0.55, 0.6, Math.cos(a - 0.15));
-  const mottle = layers(x, a, 6, 2.4 * girth, turn + 100, 5);
+  const mottle = layers(x, a, 3.2, 1.5 * girth, turn + 100, 3);
   const streak = layers(x, a, 22, 2.2 * girth, turn + 105, 3);
   const inner = smooth(0.0, 0.11, Math.min(under ? fromLip - strip : 1, toEdge + 0.06));
-  const shade = 0.8 - 0.43 * inner * (0.35 + 0.65 * high) - 0.15 * TONE[turn] - calm * (0.45 * mottle + 0.4 * streak) - 0.4 * speck + 0.2 * (wrinkle - bubbles * 0.4) - 0.3 * pimples + 0.05 * fibre;
+  const shade = 0.82 - 0.46 * inner * (0.35 + 0.65 * high) - 0.22 * TONE[turn] - calm * (0.6 * mottle + 0.22 * streak) - 0.14 * speck + 0.2 * (wrinkle - bubbles * 0.4) - 0.3 * pimples + 0.05 * fibre;
   return {
     x,
     size,
@@ -118,7 +118,7 @@ const TALL = 0.82; // a little flatter than it is wide
 /** Places a point of the skin in space, with its underside flattened by the tray. */
 function place(a, { x, size, out }) {
   const r = Math.max(0, size + out);
-  const bend = 0.15 * x * x + (x < 0 ? 0.15 * x ** 6 : 0.04 * x ** 8); // a crescent, with the left tip curling in more
+  const bend = 0.15 * x * x + (x < 0 ? 0.1 * x ** 6 : 0.04 * x ** 8); // a crescent, with the left tip curling in more
   const y = size * TALL * 0.78 + r * TALL * Math.cos(a) + 0.03 * x ** 6;
   const floor = 0.03;
   return [x, y > floor ? y : floor * Math.exp((y - floor) / 0.25), bend + r * Math.sin(a) - 0.06];
@@ -131,7 +131,11 @@ const angle = (t) => Math.PI * (0.7 * (t * 2 - 1) + 0.3 * (t * 2 - 1) ** 3);
 function columns(perTurn) {
   const list = [[0, 0]];
   for (let turn = 0; turn < TURNS; turn++) {
-    for (let i = 1; i <= perTurn; i++) list.push([turn, 0.65 * (i / perTurn) + 0.35 * smooth(0, 1, i / perTurn)]);
+    for (let i = 1; i <= perTurn; i++) {
+      const t = i / perTurn;
+      // The outermost turns put more of theirs near the tip, so it comes out round.
+      list.push([turn, turn === 0 ? 1 - (1 - t * t) ** 0.8 : turn === TURNS - 1 ? (1 - (1 - t) ** 2) ** 0.8 : 0.65 * t + 0.35 * smooth(0, 1, t)]);
+    }
   }
   return list;
 }
@@ -146,7 +150,7 @@ export function croissant(detail = 1, warmth = 0.3) {
     tint(point, c);
     return { at: place(a, point), rough: point.rough };
   });
-  const mesh = new Mesh(g, warmShadows(roughByVertex(new MeshPhysicalMaterial({ vertexColors: true, clearcoat: 0.3, clearcoatRoughness: 0.3 })), warmth));
+  const mesh = new Mesh(g, goldShine(warmShadows(roughByVertex(new MeshPhysicalMaterial({ vertexColors: true, clearcoat: 0.1, clearcoatRoughness: 0.3 })), warmth)));
   mesh.castShadow = mesh.receiveShadow = true;
   return mesh;
 }

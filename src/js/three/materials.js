@@ -29,12 +29,25 @@ export function crust(color, detail) {
   return warmShadows(baked(new MeshStandardMaterial({ vertexColors: true, map: color, normalMap: detail, shadowSide: DoubleSide })), 0.3);
 }
 
+/** Highlights on the real crust are gold. Left white, they turn pink against the orange. */
+export function goldShine(material) {
+  const before = material.onBeforeCompile;
+  material.onBeforeCompile = (shader) => {
+    before(shader);
+    shader.fragmentShader = shader.fragmentShader.replace('#include <lights_fragment_end>', `#include <lights_fragment_end>
+      const vec3 goldenShine = vec3(1.2, 0.8, 0.3);
+      reflectedLight.directSpecular *= goldenShine;
+      reflectedLight.indirectSpecular *= goldenShine;`);
+  };
+  return material;
+}
+
 /** The croissant's crust. A clear coat costs a second highlight per pixel, so phones go without. */
 export function croissantCrust(color, detail, light) {
   color.colorSpace = SRGBColorSpace;
   color.anisotropy = detail.anisotropy = 4;
   const maps = { map: color, normalMap: detail };
-  return warmShadows(baked(light ? new MeshStandardMaterial(maps) : new MeshPhysicalMaterial({ ...maps, clearcoat: 0.3, clearcoatRoughness: 0.3 })), 0.3);
+  return goldShine(warmShadows(baked(light ? new MeshStandardMaterial(maps) : new MeshPhysicalMaterial({ ...maps, clearcoat: 0.1, clearcoatRoughness: 0.3 })), 0.3));
 }
 
 /** Reads roughness from the detail map's blue, and the surface tilt from its red and green. */
