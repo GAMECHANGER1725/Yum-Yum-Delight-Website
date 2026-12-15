@@ -1,5 +1,6 @@
 // Inline errors and sending without leaving the page. Without JavaScript the browser checks and posts the form itself.
-for (const form of document.querySelectorAll('form[data-netlify]')) {
+// Don't select on data-netlify: Netlify removes it from the published page.
+for (const form of document.querySelectorAll('form.form')) {
   form.noValidate = true;
   const button = form.querySelector('[type="submit"]');
   const label = button.textContent;
