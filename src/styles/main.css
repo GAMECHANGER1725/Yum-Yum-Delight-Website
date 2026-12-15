@@ -450,6 +450,9 @@
   .nav-phone nav {
     position: absolute;
     inset: 100% 0 auto;
+    max-height: calc(100dvh - var(--header-h));
+    overflow-y: auto;
+    overscroll-behavior: contain;
     display: grid;
     gap: 1rem;
     padding: 0.5rem var(--gutter) 1.5rem;
