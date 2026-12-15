@@ -105,6 +105,34 @@ const showsStill = (stage) => stage.evaluate(async (el) => {
   return false;
 });
 
+/** The still and the live scene show the same picture, so nothing jumps when one replaces the other. */
+async function sameAsStill(browser, label, path, size) {
+  for (const name of Object.keys(STAGES[path] ?? {})) {
+    const probe = await open(browser, label, path, size);
+    const points = await probe.page.locator(`[data-stage="${name}"] img[data-at]`).evaluateAll((all) => all.map((i) => i.dataset.at));
+    await probe.context.close();
+    for (const at of points) {
+      const shots = [];
+      for (const gl of ['', '&gl=off']) {
+        const { page, context } = await open(browser, label, `${path}?p=${at}${gl}`, size);
+        const view = page.locator(`[data-stage="${name}"] .stage-view`);
+        await view.scrollIntoViewIfNeeded();
+        if (!gl) await page.waitForFunction(() => window.__app, null, { timeout: 15000 }).catch(() => {});
+        await page.waitForTimeout(900);
+        shots.push(await view.screenshot());
+        await context.close();
+      }
+      const { width, height } = await sharp(shots[0]).metadata();
+      const still = await sharp(shots[1]).resize(width, height, { fit: 'fill' }).toBuffer();
+      const difference = await sharp(shots[0]).removeAlpha().composite([{ input: still, blend: 'difference' }]).png().toBuffer();
+      const { channels } = await sharp(difference).stats();
+      const mean = Math.max(...channels.slice(0, 3).map((c) => c.mean));
+      checks++;
+      if (mean > 4) failures.push(`${label} ${path} @${size[0]}: ${name}: the still at ${at} doesn't match the live scene (${mean.toFixed(1)} of 255 apart)`);
+    }
+  }
+}
+
 /** At rest nothing is drawn, a lost graphics context brings the still back, and the 3D returns after the back button. */
 async function recovery({ page, fail }, path) {
   const live = () => page.waitForFunction(() => window.__app?.renderer, null, { timeout: 15000 }).then(() => true, () => false);
@@ -170,6 +198,7 @@ try {
         if (size === WIDTHS[2]) await recovery(tab, path);
         await tab.context.close();
       }
+      if (name === 'chromium') for (const size of WIDTHS) await sameAsStill(browser, name, path, size);
       for (const [mode, options] of Object.entries(MODES)) {
         const tab = await open(browser, `${name} ${mode}`, path, WIDTHS[0], options);
         await layout(tab);
