@@ -7,7 +7,7 @@ import sharp from 'sharp';
 const ORIGIN = 'http://localhost:5173';
 // width and height are the browser window's; `to` is the saved still's width.
 const STILLS = [
-  { page: '/tools/stage.html?p=0', window: [1440, 900], to: 900, file: 'tools/stage-cronut.webp', limit: 45 },
+  { page: '/tools/stage.html?p=0', window: [1440, 900], to: 700, file: 'tools/stage-cronut.webp', limit: 45 },
   ...[['open', 0.3], ['packed', 0.64], ['closed', 1]].flatMap(([name, p]) => [
     { page: `/wholesale?p=${p}`, window: [1440, 900], to: 1100, file: `public/posters/box-${name}.webp`, quality: 60, limit: 45 },
     { page: `/wholesale?p=${p}`, window: [390, 844], to: 780, file: `public/posters/box-${name}-phone.webp`, limit: 30 },

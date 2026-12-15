@@ -41,7 +41,7 @@ function free(scene) {
   });
 }
 
-/** Phones get a soft dark patch under the object instead of a shadow map. */
+/** Phones get a soft dark patch under the object instead of a shadow map. Keep it inside the picture, or its edge shows as a line. */
 export function contactShadow(radius) {
   const g = new CircleGeometry(radius, 40);
   const color = new Float32Array(g.attributes.position.count * 4);
@@ -84,8 +84,8 @@ export async function mount({ el, view, canvas, gl, build, query, light, fail, p
     renderer.shadowMap.enabled = true;
     renderer.shadowMap.type = PCFShadowMap;
     sun.castShadow = true;
-    sun.shadow.mapSize.set(1024, 1024);
-    sun.shadow.radius = 3;
+    sun.shadow.mapSize.set(768, 768); // 1024 takes the stage over its 16 MB of texture memory
+    sun.shadow.radius = 2.2;
     sun.shadow.normalBias = 0.02;
     Object.assign(sun.shadow.camera, { left: -2.2, right: 2.2, top: 2.2, bottom: -2.2, near: 0.5, far: 12 });
     const shade = new ShadowMaterial({ opacity: 0.5, color: '#0b0602' });
@@ -165,7 +165,9 @@ export async function mount({ el, view, canvas, gl, build, query, light, fail, p
   });
   const seen = new IntersectionObserver(([e]) => {
     visible = e.isIntersecting;
-    if (visible) scrolled();
+    if (!visible) return;
+    scrolled();
+    request(); // finishes anything that was still moving when the stage left the screen
   });
 
   const dispose = () => {
