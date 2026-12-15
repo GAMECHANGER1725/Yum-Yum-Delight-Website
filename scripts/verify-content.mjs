@@ -44,7 +44,7 @@ const files = walk(DIST);
 // 3 to 5. Banned text, in raw files and in the text people and search engines read.
 const BANNED = ['yennora', '$50 minimum', 'minimum order of', 'delivery is charged', 'passionate about', 'unconfirmed', 'placehold.co'];
 const PREMIUM_NAMES = products.map((p) => p.name).filter((n) => /premium/i.test(n)).sort((a, b) => b.length - a.length);
-const STREET = /\b\d+[a-z]?\s+(?:[A-Z][\w'’-]+\s+){1,3}(?:Road|Rd|Street|St|Avenue|Ave|Drive|Dr)\b/;
+const STREET = /\b\d+[a-z]?\s+(?:[a-z][\w'’-]+\s+){1,3}(?:road|rd|street|st|avenue|ave|drive|dr)\b/i;
 const banned = (where, text) => {
   const lower = text.toLowerCase();
   for (const phrase of BANNED) if (lower.includes(phrase)) fail(where, `contains "${phrase}"`);
@@ -67,6 +67,7 @@ for (const { name, root } of pages) {
     for (const n of PREMIUM_NAMES) rest = rest.replaceAll(n, '');
     if (/premium/i.test(rest)) fail(name, `"premium" outside a product name: "${rest.match(/.{0,30}premium.{0,30}/i)[0]}"`);
     if (STREET.test(text)) fail(name, 'looks like a street address');
+    if (/"(streetAddress|postalCode)"/.test(text)) fail(name, 'structured data has a street address or postcode');
   }
   banned(name, all.join('\n'));
   for (const text of [...blocks, ...attributes]) {
@@ -80,6 +81,14 @@ for (const { name, root } of pages) {
   for (const el of root.querySelectorAll('[data-from]')) {
     const key = el.getAttribute('data-from');
     if (squash(el.text) !== `$${lowest(list, key)}`) fail(name, `"from" price for ${key} is ${squash(el.text)}, should be $${lowest(list, key)}`);
+  }
+
+  const unmarked = root.querySelector('body').clone();
+  unmarked.querySelectorAll('script, style').forEach((el) => el.remove());
+  unmarked.querySelectorAll('[data-from]').forEach((el) => el.set_content('(checked)'));
+  for (const text of [squash(unmarked.structuredText), squash(unmarked.text), ...attributes]) {
+    const found = text.match(/\bfrom\s*\$[\d.]+/i);
+    if (found) fail(name, `"${found[0]}" has no data-from, so it can't be checked`);
   }
 
   // 10. One primary CTA.
@@ -222,7 +231,10 @@ const productOf = new Map(Object.entries(photoOf).flatMap(([product, file]) =>
 for (const { name, root } of pages) {
   for (const img of root.querySelectorAll('img[src^="/img/"]')) {
     const product = productOf.get(basename(img.getAttribute('src')));
-    if (product && !img.getAttribute('alt')?.startsWith(product)) fail(name, `photo of ${product} is labelled "${img.getAttribute('alt')}"`);
+    // The longest product name the alt text starts with, so a Custard Tart photo can't pass as Custard Tart Deep.
+    const alt = img.getAttribute('alt') ?? '';
+    const named = products.map((p) => p.name).filter((n) => alt.startsWith(n)).sort((a, b) => b.length - a.length)[0];
+    if (product && named !== product) fail(name, `photo of ${product} is labelled "${alt}"`);
   }
 }
 

@@ -28,10 +28,11 @@ try {
     for (const [id, min] of Object.entries(MIN)) {
       const score = median(reports.map((r) => Math.round(r.categories[id].score * 100)));
       row.push(`${id} ${score}`);
-      // The 404 is noindex on purpose, which Lighthouse marks down.
-      if (score < min && !(path === '/404' && id === 'seo')) {
-        const audits = reports[0].categories[id].auditRefs.map((a) => reports[0].audits[a.id]).filter((a) => a.score !== null && a.score < 0.9);
-        failures.push(`${path}: ${id} ${score}, needs ${min} (${audits.map((a) => a.id).join(', ')})`);
+      const audits = reports.flatMap((r) => r.categories[id].auditRefs.map((a) => r.audits[a.id])).filter((a) => a.score !== null && a.score < 0.9);
+      // The 404 is noindex on purpose. That one audit is excused there, nothing else.
+      const excused = path === '/404' && id === 'seo' && audits.every((a) => a.id === 'is-crawlable');
+      if (score < min && !excused) {
+        failures.push(`${path}: ${id} ${score}, needs ${min} (${[...new Set(audits.map((a) => a.id))].join(', ')})`);
       }
     }
     for (const [id, max] of Object.entries(MAX)) {
