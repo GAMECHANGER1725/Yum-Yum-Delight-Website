@@ -4,11 +4,15 @@ import { head } from './head.js';
 import { header } from './header.js';
 import { footer } from './footer.js';
 import { cta } from './cta.js';
+import * as range from './range.js';
+import * as home from './home.js';
+import * as forms from './forms.js';
 
-const partials = { head, header, footer, cta };
+const partials = { head, header, footer, cta, ...range, ...home, ...forms };
+const ORDER = ['croissants', 'danish', 'muffins', 'tarts', 'tella-balls', 'cronuts', 'gourmet-cronuts', 'bread-savoury'];
 
 export function expand(html) {
-  const categories = readPriceList();
+  const categories = readPriceList().sort((a, b) => ORDER.indexOf(a.id) - ORDER.indexOf(b.id));
   const ctx = { categories, products: allProducts(categories) };
   const missing = (what) => {
     throw new Error(`${what} is not in PRICE_LIST.md`);

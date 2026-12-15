@@ -6,14 +6,35 @@
 <body>
 <!--@header {"current": "/wholesale"}-->
 <main id="main">
-  <section class="dark section">
-    <div class="wrap grid gap-6 justify-items-start">
-      <h1>Open a wholesale account.</h1>
-      <p class="lead">Tell us about your business. It’s one short form.</p>
-      <div class="actions mt-2">
-        <!--@cta-->
-        <a class="link" href="/range">See all prices</a>
+  <section class="section account">
+    <div class="wrap account-grid">
+      <div class="account-side">
+      <div class="account-intro">
+        <h1>Open a wholesale account.</h1>
+        <p class="lead">Tell us about your business. It’s one short form.</p>
       </div>
+      <dl class="terms account-terms">
+        <div><dt>Minimum order</dt><dd>None</dd></div>
+        <div><dt>Delivery fee</dt><dd>None</dd></div>
+        <div><dt>Order days</dt><dd>Sunday to Friday, by email</dd></div>
+        <div><dt>Delivery area</dt><dd>Sydney-wide, from our bakery in Mulgrave.</dd></div>
+      </dl>
+      <dl class="terms account-more">
+        <div><dt>GST</dt><dd>Included in every price, except Pav, which is GST-free. <a class="link" href="/range">See all prices</a></dd></div>
+        <div><dt>Payment</dt><dd><span data-placeholder="payment-terms">Example: 14-day account terms, paid by EFT against invoice.</span></dd></div>
+      </dl>
+      </div>
+      <div class="panel account-form" id="enquiry">
+        <!--@wholesaleForm-->
+      </div>
+    </div>
+  </section>
+
+  <section class="dark section" aria-labelledby="steps">
+    <div class="wrap">
+      <h2 id="steps">Order by email, Sunday to Friday.</h2>
+      <!--@steps-->
+      <p class="mt-12"><a class="link" href="#enquiry">Back to the form</a></p>
     </div>
   </section>
 </main>

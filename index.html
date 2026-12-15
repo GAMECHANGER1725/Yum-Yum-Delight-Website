@@ -6,13 +6,63 @@
 <body>
 <!--@header {"current": "/"}-->
 <main id="main">
-  <section class="dark section">
-    <div class="wrap grid gap-7 justify-items-start">
-      <h1 class="display">Wholesale pastries for Sydney cafés.</h1>
-      <p class="lead">Croissants, danish, tarts and cronuts from a family bakery that supplies cafés and distributors only. <span class="block">No minimum order and no delivery fee.</span></p>
-      <div class="actions mt-2">
-        <!--@cta-->
-        <a class="link" href="/range">See all prices</a>
+  <section class="dark hero">
+    <div class="wrap hero-grid">
+      <div class="hero-product"><!--@heroCutout--></div>
+      <div class="hero-text">
+        <h1 class="display">Wholesale pastries for Sydney cafés.</h1>
+        <p class="lead">Croissants, danish, tarts and cronuts from a family bakery that supplies cafés and distributors only. <span class="block">No minimum order and no delivery fee.</span></p>
+        <div class="actions">
+          <!--@cta-->
+          <a class="link" href="/range">See all prices</a>
+        </div>
+      </div>
+      <!--@heroPrices-->
+    </div>
+  </section>
+
+  <section class="section" aria-labelledby="cabinet">
+    <div class="wrap">
+      <h2 id="cabinet">Fill your cabinet from one supplier.</h2>
+      <!--@gourmetShelf-->
+      <!--@categoryShelf-->
+      <p class="mt-8">Not pictured: <a class="link" href="/range#bread-savoury">Bread &amp; savoury</a>, from {{from:bread-savoury}}.</p>
+    </div>
+  </section>
+
+  <section class="section pt-0" aria-labelledby="ordering">
+    <div class="wrap ordering">
+      <div>
+        <h2 id="ordering">Order by email, Sunday to Friday.</h2>
+        <!--@steps-->
+      </div>
+      <figure class="example">
+        <figcaption>Example order</figcaption>
+        <div class="email">
+          <p><b>To</b> info.yumyumdelight@gmail.com</p>
+          <p><b>Subject</b> Order for Thursday</p>
+          <div class="email-body">
+            <p>Hi, could we please have:</p>
+            <ul>
+              <li>40 Plain Croissant, Large</li>
+              <li>24 Almond Croissant, Medium</li>
+              <li>12 Lemon Tart, Small</li>
+              <li>12 Melties Chocolate Cronut</li>
+            </ul>
+            <p>Thanks, Sam</p>
+          </div>
+        </div>
+      </figure>
+    </div>
+  </section>
+
+  <section class="dark section" aria-labelledby="close">
+    <div class="wrap close">
+      <h2 id="close">Baked for your business.</h2>
+      <div class="actions">
+        <a class="btn btn-gold" href="/wholesale#enquiry">Request a Wholesale Account</a>
+        <a class="link" href="mailto:info.yumyumdelight@gmail.com">info.yumyumdelight@gmail.com</a>
+        <a class="link" href="tel:+61425697725">+61 425 697 725</a>
       </div>
     </div>
   </section>

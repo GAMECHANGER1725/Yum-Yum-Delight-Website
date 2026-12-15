@@ -9,6 +9,8 @@ const read = (path) => JSON.parse(readFileSync(new URL(path, import.meta.url), '
 const images = () => read('../../.cache/images.json');
 const photoOf = read('../data/photos.json');
 
+export const hasPhoto = (product) => product in photoOf;
+
 /** Responsive <picture> for a product's own photo, or '' if it has none. */
 export function photo(product, { sizes, detail = '', eager = false }) {
   const file = photoOf[product];
@@ -17,6 +19,14 @@ export function photo(product, { sizes, detail = '', eager = false }) {
   const set = (list) => list.map(([w, src]) => `${src} ${w}w`).join(', ');
   const load = eager ? 'fetchpriority="high"' : 'loading="lazy" decoding="async"';
   return `<picture><source type="image/avif" srcset="${set(avif)}" sizes="${sizes}"><img src="${webp[2][1]}" srcset="${set(webp)}" sizes="${sizes}" width="1280" height="1280" alt="${esc(product + (detail && ` ${detail}`))}" ${load}></picture>`;
+}
+
+/** A product cut out of its white background, for dark sections. */
+export function cutout(product) {
+  const { avif, webp } = images().cutouts[photoOf[product]];
+  const set = (list) => list.map(([w, src]) => `${src} ${w}w`).join(', ');
+  const sizes = '(width >= 64rem) 54vw, 80vw';
+  return `<picture><source type="image/avif" srcset="${set(avif)}" sizes="${sizes}"><img src="${webp[1][1]}" srcset="${set(webp)}" sizes="${sizes}" width="1200" height="1200" alt="${esc(product)}" fetchpriority="high"></picture>`;
 }
 
 export function logo(name, alt) {
