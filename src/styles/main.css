@@ -295,14 +295,14 @@
   .pack { display: grid; }
   /* The box and its caption always fit under the header together, so a phone held sideways gets a smaller box. */
   .pack .stage { --stage-ratio: 5 / 4; width: min(100%, (100svh - var(--header-h) - 4rem) * 1.25); margin: 5rem auto 0; }
-  /* The cronuts fall in from above, so the canvas rises over the stage box and fades out of the dark. It stops short of the heading. */
+  /* The croissants fall in from above, so the canvas rises over the stage box and fades out of the dark. It stops short of the heading. */
   .pack .stage { --headroom: 4.5rem; --fade: 4.5rem; }
   .pack .stage-view > canvas { top: calc(-1 * var(--headroom)); height: calc(100% + var(--headroom)); pointer-events: none; mask-image: linear-gradient(transparent, #000 var(--fade)); }
   .pack-back { margin-top: 3rem; }
   @media (width >= 64rem) {
     .pack { grid-template-columns: 5fr 7fr; column-gap: 3rem; }
     .pack h2 { grid-column: 1 / -1; }
-    .pack .stage { grid-area: 2 / 2; position: sticky; top: max(var(--header-h) + var(--headroom), 50svh - 18rem); align-self: start; width: min(100%, (100svh - var(--header-h) - 7rem) * 1.25); margin: 2rem 0 0 auto; --headroom: 3rem; --fade: 5rem; } /* stuck, the canvas reaches just up to the header, so the header never slices a cronut */
+    .pack .stage { grid-area: 2 / 2; position: sticky; top: max(var(--header-h) + var(--headroom), 50svh - 18rem); align-self: start; width: min(100%, (100svh - var(--header-h) - 7rem) * 1.25); margin: 2rem 0 0 auto; --headroom: 3rem; } /* stuck, the canvas reaches just up to the header, so the header never slices a croissant */
     .pack-steps { grid-area: 2 / 1; }
     /* Room to scroll between steps, so the box has time to fold, fill and close. */
     @media (scripting: enabled) {

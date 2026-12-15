@@ -1,4 +1,4 @@
-// Shared by the pastry models: noise, and surfaces built from a grid of points.
+// For pastry models: noise, and surfaces built from a grid of points.
 import { BufferAttribute, BufferGeometry, Color } from 'three';
 import { ImprovedNoise } from 'three/addons/math/ImprovedNoise.js';
 
@@ -45,7 +45,7 @@ export function grid(cols, rows, point) {
 }
 
 /** Smooths the seam where the grid meets itself. */
-export function joinSeam(g, cols, rows) {
+function joinSeam(g, cols, rows) {
   const normal = g.attributes.normal;
   for (let r = 0; r <= rows; r++) {
     const a = r * (cols + 1);

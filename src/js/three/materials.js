@@ -1,5 +1,5 @@
-// Materials for the live scenes. Colours come from the G1 cronut, which was matched to the bakery's own photo.
-import { DoubleSide, MeshPhysicalMaterial, MeshStandardMaterial, RepeatWrapping, SRGBColorSpace } from 'three';
+// Materials for the pastry in the live scenes.
+import { MeshPhysicalMaterial, MeshStandardMaterial, SRGBColorSpace } from 'three';
 
 /** Light passes through pastry, so its shadows turn deep orange. Plain shading would turn them olive. */
 export function warmShadows(material, strength) {
@@ -16,17 +16,6 @@ export function warmShadows(material, strength) {
       reflectedLight.indirectDiffuse *= doughWarm;`);
   };
   return material;
-}
-
-/** The crust's colour map, and one detail map: red and green hold the surface slope, blue the roughness. */
-export function crust(color, detail) {
-  for (const map of [color, detail]) {
-    map.wrapS = RepeatWrapping;
-    map.repeat.x = 2; // the map covers half a turn
-  }
-  color.colorSpace = SRGBColorSpace;
-  color.anisotropy = detail.anisotropy = 4;
-  return warmShadows(baked(new MeshStandardMaterial({ vertexColors: true, map: color, normalMap: detail, shadowSide: DoubleSide })), 0.3);
 }
 
 /** Highlights on the real crust are gold. Left white, they turn pink against the orange. */
@@ -65,14 +54,3 @@ function baked(material) {
   };
   return material;
 }
-
-// The dough and glaze are open shells, so both cast shadows from both sides. Otherwise the shadow has holes.
-
-/** A clear coat costs a second highlight per pixel, so phones go without. */
-export const glaze = (light) => (light
-  ? new MeshStandardMaterial({ color: '#2e1106', roughness: 0.13 })
-  : new MeshPhysicalMaterial({ color: '#2e1106', roughness: 0.17, clearcoat: 1, clearcoatRoughness: 0.07, specularIntensity: 0.8, shadowSide: DoubleSide }));
-
-export const milkChocolate = (light) => (light
-  ? new MeshStandardMaterial({ color: '#82533f', roughness: 0.36 })
-  : new MeshPhysicalMaterial({ color: '#82533f', roughness: 0.4, clearcoat: 0.35, clearcoatRoughness: 0.26 }));

@@ -1,10 +1,9 @@
-// Dev only, never built. /tools/lookdev.html?view=photo or ?view=site renders a model at full detail. ?model=cronut or croissant.
+// Dev only, never built. /tools/lookdev.html?view=photo or ?view=site renders the croissant at full detail.
 import {
   ACESFilmicToneMapping, BackSide, BoxGeometry, Color, DirectionalLight, Mesh, MeshBasicMaterial, NeutralToneMapping, PCFShadowMap,
   PerspectiveCamera, PlaneGeometry, PMREMGenerator, Scene, ShadowMaterial, WebGLRenderer,
 } from 'three';
 import { croissant } from '../src/models/croissant.js';
-import { cronut } from '../src/models/cronut.js';
 
 const q = new URLSearchParams(location.search);
 const site = q.get('view') === 'site';
@@ -30,7 +29,7 @@ env.add(room);
 const scene = new Scene();
 const sun = new DirectionalLight(site ? '#ffe3bd' : '#fff6ea', site ? 3 : 1.5);
 if (site) {
-  // One soft strip that curves from behind the left shoulder round to the front, so the glaze carries a single long highlight.
+  // One soft strip that curves from behind the left shoulder round to the front, so the crust carries a single long highlight.
   for (let i = 0; i < 24; i++) {
     const t = i / 23;
     const a = ((200 - 125 * t) * Math.PI) / 180;
@@ -44,7 +43,7 @@ if (site) {
   panel(env, '#ffffff', 0.35, [0, -3, 0], [16, 16]); // the white table
   panel(env, '#ffffff', 7, [3, 7, 3.5], [3, 1.5]);
   panel(env, '#ffffff', 4, [-5, 4.5, 5], [1.6, 1]);
-  sun.position.set(1.4, 5, 1.6);
+  sun.position.set(2.2, 5, -1.6); // the photo is lit from behind its right shoulder
 }
 const pmrem = new PMREMGenerator(renderer);
 scene.environment = pmrem.fromScene(env, 0.03).texture;
@@ -58,16 +57,14 @@ scene.add(sun);
 const floor = new Mesh(new PlaneGeometry(12, 12), new ShadowMaterial({ opacity: site ? 0.5 : 0.28, color: site ? '#0b0602' : '#3a2a20' }));
 floor.rotation.x = -Math.PI / 2;
 floor.receiveShadow = true;
-const roll = q.get('model') === 'croissant';
-const model = (roll ? croissant : cronut)(Number(q.get('detail') ?? 1), Number(q.get('warmth') ?? (site || roll ? 0.3 : 1)));
+const model = croissant(Number(q.get('detail') ?? 1), Number(q.get('warmth') ?? 0.3));
 model.rotation.y = (Number(q.get('turn') ?? 0) * Math.PI) / 180;
-if (roll && !site) sun.position.set(2.2, 5, -1.6); // the croissant's photo is lit from behind its right shoulder
 scene.add(floor, model);
 
 const camera = new PerspectiveCamera(Number(q.get('fov') ?? 21), 1, 0.1, 50);
 const up = (Number(q.get('up') ?? 34) * Math.PI) / 180;
 const far = Number(q.get('far') ?? 6.2);
-const middle = roll ? 0.3 : 0.55;
+const middle = 0.3;
 camera.position.set(0, middle + Math.sin(up) * far, Math.cos(up) * far);
 camera.lookAt(0, middle, 0);
 

@@ -4,9 +4,9 @@ import {
   NeutralToneMapping, PCFShadowMap, PerspectiveCamera, PlaneGeometry, PMREMGenerator, Scene, ShadowMaterial, WebGLRenderer,
 } from 'three';
 
-/** Brand rule: no cronut is ever drawn wider than about 500 px. Up close the illustrated crust stops looking like food. */
-const MAX_CRONUT_PX = 480;
-const CRONUT_WIDTH = 2.08;
+/** Brand rule: no pastry is ever drawn wider than about 500 px. Up close the illustrated crust stops looking like food. */
+const MAX_PASTRY_PX = 480;
+const PASTRY_WIDTH = 2.05;
 
 /** The room the pastry reflects: a warm strip curving from behind the left shoulder to the front, and a gold rim behind right. */
 function room() {
@@ -56,7 +56,7 @@ export function contactShadow(radius) {
  * A scene's module exports a function that gets { scene, light, request } and returns:
  *   fit      { width, height, target: [x, y, z], up: degrees, fov }: what must stay in the picture. Can be a function of
  *            the canvas's width / height and the scroll progress
- *   cronut   the scale of its largest cronut, for the size limit (1 if left out, 0 if it has none)
+ *   pastry   the scale of its largest pastry, for the size limit (1 if left out, 0 if it has none)
  *   pose(p)  for scroll scenes, a pure function of progress from 0 to 1
  *   update(seconds)  for everything else. Return true while something is still moving
  */
@@ -140,7 +140,7 @@ export async function mount({ el, view, canvas, gl, build, query, light, fail, p
     camera.fov = fit.fov ?? 21;
     camera.aspect = width / height;
     const slope = 2 * Math.tan(MathUtils.degToRad(camera.fov / 2));
-    const distance = Math.max(fit.height / slope, fit.width / (slope * camera.aspect), ((set.cronut ?? 1) * CRONUT_WIDTH * height) / (slope * MAX_CRONUT_PX));
+    const distance = Math.max(fit.height / slope, fit.width / (slope * camera.aspect), ((set.pastry ?? 1) * PASTRY_WIDTH * height) / (slope * MAX_PASTRY_PX));
     const up = MathUtils.degToRad(fit.up ?? 34);
     camera.position.set(fit.target[0], fit.target[1] + Math.sin(up) * distance, fit.target[2] + Math.cos(up) * distance);
     camera.near = distance / 10;
