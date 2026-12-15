@@ -9,7 +9,7 @@ export const slug = (s) =>
 const PRICE = /\$(\d+\.\d{2})(?:\s*\(([^)]+)\))?/g;
 const sentence = (s) => s[0].toUpperCase() + s.slice(1);
 
-/** Returns [{ id, name, sizes, products, boxes, from }], each product { name, id, gstFree, prices: [{ size, amount }] }. */
+/** Returns [{ id, name, sizes, products, boxes }] with products { name, id, gstFree, prices: [{ size, amount }] }. */
 export function readPriceList(markdown = readFileSync(PRICE_LIST, 'utf8')) {
   const categories = [];
   let category, group, head;
@@ -41,10 +41,14 @@ export function readPriceList(markdown = readFileSync(PRICE_LIST, 'utf8')) {
       group.push({ name: cells[0], id: slug(cells[0]), gstFree: /GST-free/.test(line), prices });
     }
   }
-  for (const c of categories) {
-    c.from = [...c.products, ...c.boxes].flatMap((p) => p.prices).map((p) => p.amount).sort((a, b) => a - b)[0];
-  }
   return categories;
 }
 
 export const allProducts = (categories) => categories.flatMap((c) => [...c.products, ...c.boxes]);
+
+/** Lowest price of a category (by id) or a product (by exact name); undefined if neither exists. */
+export function lowest({ categories, products }, key) {
+  const category = categories.find((c) => c.id === key);
+  const pool = category ? [...category.products, ...category.boxes] : products.filter((p) => p.name === key);
+  return pool.flatMap((p) => p.prices).map((p) => p.amount).sort((a, b) => a - b)[0];
+}
