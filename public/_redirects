@@ -1,0 +1,13 @@
+/products.html     /range              301
+/croissants.html   /range#croissants   301
+/danish.html       /range#danish       301
+/muffins.html      /range#muffins      301
+/tarts.html        /range#tarts        301
+/cronuts.html      /range#cronuts      301
+/loading.html      /                   301
+# These files exist in dist, so the rules need the "!".
+/range.html        /range              301!
+/about.html        /about              301!
+/contact.html      /contact            301!
+/wholesale.html    /wholesale          301!
+/index.html        /                   301!
