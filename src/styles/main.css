@@ -504,6 +504,12 @@
   .legal { margin-top: 4rem; max-width: calc(var(--container) + 2 * var(--gutter)); font-size: var(--text-small); color: var(--color-cream-muted); }
 }
 
+/* Moving between pages is a short fade where the browser supports it, and a normal load where it doesn't. */
+@media (prefers-reduced-motion: no-preference) {
+  @view-transition { navigation: auto; }
+  ::view-transition-old(root), ::view-transition-new(root) { animation-duration: var(--t-page); }
+}
+
 @media (prefers-reduced-motion: reduce) {
   *, ::before, ::after { transition-duration: 0s !important; animation: none !important; }
 }
