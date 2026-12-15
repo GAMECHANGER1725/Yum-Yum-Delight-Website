@@ -24,18 +24,23 @@ function panel(scene, color, strength, [x, y, z], [w, h]) {
   scene.add(m);
 }
 const env = new Scene();
-const room = new Mesh(new BoxGeometry(20, 20, 20), new MeshBasicMaterial({ side: BackSide, color: site ? new Color('#6b3f1a').multiplyScalar(0.1) : new Color('#fff').multiplyScalar(0.16) }));
+const room = new Mesh(new BoxGeometry(20, 20, 20), new MeshBasicMaterial({ side: BackSide, color: site ? new Color('#c4a68a').multiplyScalar(Number(q.get('fill') ?? 0.1)) : new Color('#fff').multiplyScalar(0.16) }));
 env.add(room);
 const scene = new Scene();
 const sun = new DirectionalLight(site ? '#ffe3bd' : '#fff6ea', site ? 3 : 1.5);
 if (site) {
-  panel(env, '#ffe3bd', 9, [-6, 5.5, -2.5], [6, 4]); // key, upper left and slightly behind
-  panel(env, '#ffe9cc', 7, [-2.5, 6, 5], [7, 0.9]); // the one long highlight on the glaze
+  // One soft strip that curves from behind the left shoulder round to the front, so the glaze carries a single long highlight.
+  for (let i = 0; i < 24; i++) {
+    const t = i / 23;
+    const a = ((200 - 125 * t) * Math.PI) / 180;
+    const fade = Math.sin(Math.PI * Math.min(1, 0.22 + t * 0.78)) ** 0.7;
+    panel(env, '#ffe6c4', 7 * fade, [Math.cos(a) * 6.5, 5.6, Math.sin(a) * 6.5], [0.95, 1.7]);
+  }
   panel(env, '#e0a35a', 8, [6, 2.6, -6], [2.2, 5]); // rim, behind right
   sun.position.set(-4, 4.2, -1.1);
 } else {
   panel(env, '#ffffff', 1.1, [0, 9, -1], [8, 8]);
-  panel(env, '#ffffff', 0.3, [0, -3, 0], [16, 16]); // the white table
+  panel(env, '#ffffff', 0.6, [0, -3, 0], [16, 16]); // the white table
   panel(env, '#ffffff', 7, [3, 7, 3.5], [3, 1.5]);
   panel(env, '#ffffff', 4, [-5, 4.5, 5], [1.6, 1]);
   sun.position.set(1.4, 5, 1.6);
@@ -52,7 +57,7 @@ scene.add(sun);
 const floor = new Mesh(new PlaneGeometry(12, 12), new ShadowMaterial({ opacity: site ? 0.5 : 0.28, color: site ? '#0b0602' : '#3a2a20' }));
 floor.rotation.x = -Math.PI / 2;
 floor.receiveShadow = true;
-scene.add(floor, cronut(Number(q.get('detail') ?? 1)));
+scene.add(floor, cronut(Number(q.get('detail') ?? 1), Number(q.get('warmth') ?? (site ? 0.3 : 1))));
 
 const camera = new PerspectiveCamera(Number(q.get('fov') ?? 21), 1, 0.1, 50);
 const up = (Number(q.get('up') ?? 34) * Math.PI) / 180;
@@ -61,7 +66,7 @@ camera.position.set(0, 0.55 + Math.sin(up) * far, Math.cos(up) * far);
 camera.lookAt(0, 0.55, 0);
 
 // Soft light: many renders, each with the key moved a little and a sky light from a new direction, averaged.
-const sky = new DirectionalLight(site ? '#a9713f' : '#ffffff', site ? 0.9 : 2.1);
+const sky = new DirectionalLight(site ? '#c4a68a' : '#ffffff', site ? Number(q.get('sky') ?? 1.25) : 2.1);
 sky.castShadow = true;
 sky.shadow.mapSize.set(1024, 1024);
 sky.shadow.normalBias = 0.012;

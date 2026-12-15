@@ -1,6 +1,7 @@
 // The Melties cronut, built in code to match Yum_Yum_Products/Malteser_Cronut.png.
 // Units: the dough has radius 1 and stands on y = 0. `detail` 1 is film quality; lower it for live scenes.
-import { BufferAttribute, BufferGeometry, Color, Group, Mesh, MeshPhysicalMaterial, MeshStandardMaterial, SphereGeometry } from 'three';
+import { BufferAttribute, BufferGeometry, Color, Group, Mesh, MeshPhysicalMaterial, MeshStandardMaterial, IcosahedronGeometry } from 'three';
+import { mergeVertices } from 'three/addons/utils/BufferGeometryUtils.js';
 import { ImprovedNoise } from 'three/addons/math/ImprovedNoise.js';
 
 const perlin = new ImprovedNoise();
@@ -40,6 +41,13 @@ function crust(v, target) {
   return target.copy(from).lerp(to, (v - a) / (b - a));
 }
 
+/** Thin flakes with crisp torn edges: noise cut into steps, like contour lines. 1 at a lifted edge, 0 just past it. */
+function flakes(a, y, along, up, steps, seed) {
+  const n = steps * around(a, y, along, up, seed) + 50;
+  const t = n - Math.floor(n);
+  return t < 0.88 ? t / 0.88 : (1 - t) / 0.12;
+}
+
 /** Short broken tears: thin lines where the noise crosses zero, fading in and out along their length. */
 function tears(a, y, along, up, width, seed) {
   const line = 1 - smooth(0, width, Math.abs(around(a, y, along, up, seed)));
@@ -50,20 +58,28 @@ function side(a, y0) {
   const y = y0 + 0.035 * around(a, y0, 1.4, 2.2, 40) + 0.012 * around(a, y0, 5, 7, 41);
   const big = layers(a, y, BANDS, 0.05, 1);
   const deep = tears(a, y, 2.6, 15, 0.09, 50);
-  const fine = tears(a, y, 5.5, 34, 0.14, 53);
-  const hair = tears(a, y, 11, 74, 0.2, 56);
+  // About half the surface is calm. Small tears come in clusters.
+  const busy = smooth(0, 0.35, around(a, y, 1.6, 3.2, 70));
+  const fine = busy * tears(a, y, 5, 26, 0.1, 53);
+  // The upper lip of a tear lifts and catches the light.
+  const lifted = clamp(tears(a, y - 0.012, 2.6, 15, 0.12, 50) - deep) + 0.6 * busy * clamp(tears(a, y - 0.007, 5, 26, 0.14, 53) - fine);
+  const flake = flakes(a, y, 1.9, 9, 4, 80);
+  const scale = flakes(a, y, 4.2, 25, 3, 82);
+  const patch = 0.25 + 0.75 * smooth(-0.1, 0.35, around(a, y, 2.1, 4.5, 86)); // some areas are smooth, some ragged
+  const grain = around(a, y, 26, 120, 84);
+  // Tiny glossy spots, mostly just under the glaze. They change the shine, not the shape.
+  const flecks = smooth(0.2, 0.4, around(a, y, 34, 90, 63)) * smooth(0.4, 0.8, y + 0.25 * around(a, y, 3, 6, 64));
   const plates = around(a, y, 4, 19, 6);
-  const fibre = around(a, y, 7, 62, 2) + 0.6 * around(a, y, 18, 130, 3);
-  const crumb = around(a, y, 34, 95, 63) * smooth(-0.2, 0.3, around(a, y, 4, 12, 64)); // catches small glints
+  const fibre = around(a, y, 6, 48, 2) + 0.5 * around(a, y, 15, 100, 3);
   const blister = smooth(0.2, 0.5, around(a, y, 7, 13, 60));
-  const out = 0.34 * big.out + 0.3 * plates + 0.1 * fibre + 0.14 * blister - 0.4 * deep - 0.12 * fine - 0.05 * hair + 0.09 * crumb + 0.4 * around(a, y, 1.5, 2.5, 7);
+  const out = 0.34 * big.out + 0.3 * plates + 0.1 * fibre + 0.14 * blister - 0.36 * deep - 0.12 * fine + 0.12 * lifted + 0.1 * flake * patch + 0.055 * scale * patch + 0.05 * grain + 0.4 * around(a, y, 1.5, 2.5, 7);
   // Pale round the middle where the dough rose, dark near the glaze and the tray.
   const pale = Math.exp(-Math.pow((y - 0.42 - 0.1 * around(a, 0, 1.2, 1, 8)) / 0.2, 2));
-  const bake = 0.43 + 0.33 * pale - 0.27 * smooth(0.58, 0.88, y) - 0.08 * smooth(0.22, 0, y);
-  const shade = bake + 0.1 * (big.out - 0.6) + 0.2 * plates + 0.2 * around(a, y, 2.2, 7, 5) + 0.12 * fibre + 0.08 * blister;
-  const crease = clamp(0.4 * big.crease + 0.8 * deep + 0.4 * fine + 0.22 * hair);
+  const bake = 0.43 + 0.33 * pale - 0.27 * smooth(0.58, 0.88, y) - 0.26 * (1 - smooth(0.07, 0.36, y + 0.08 * around(a, 0, 2.4, 1, 71)));
+  const shade = bake + 0.1 * (big.out - 0.6) + 0.2 * plates + 0.2 * around(a, y, 2.2, 7, 5) + 0.08 * fibre + 0.08 * blister + 0.16 * lifted + patch * (0.12 * (flake - 0.5) + 0.1 * (scale - 0.5)) + 0.09 * grain + 0.05 * flecks;
+  const crease = clamp(0.28 * big.crease + 0.75 * deep + 0.4 * fine);
   const shine = smooth(-0.05, 0.4, around(a, y, 5, 14, 11) + 0.25 * smooth(0.6, 1, y));
-  return { out, shade: clamp(shade, 0.04, 0.97), crease, shine };
+  return { out, shade: clamp(shade, 0.04, 0.97), crease, shine: Math.max(shine, flecks) };
 }
 
 /** A surface from a grid of points. Colours and roughness travel with the vertices. */
@@ -119,7 +135,7 @@ function roughByVertex(material) {
 }
 
 /** Light passes through pastry, so its shadows turn deep orange. Plain shading would turn them olive. */
-function warmShadows(material) {
+function warmShadows(material, strength) {
   const before = material.onBeforeCompile;
   material.onBeforeCompile = (shader) => {
     before(shader);
@@ -128,29 +144,31 @@ function warmShadows(material) {
       vec3 doughHue = diffuseColor.rgb / max(max(diffuseColor.r, diffuseColor.g), 0.001);
       float doughLit = dot(doughLight, vec3(0.2126, 0.7152, 0.0722)) / max(dot(diffuseColor.rgb, vec3(0.2126, 0.7152, 0.0722)), 0.001);
       float doughDeep = 1.0 - smoothstep(0.05, 0.75, doughLit);
-      vec3 doughWarm = mix(vec3(1.0), pow(doughHue, vec3(0.9)) * vec3(1.35, 1.0, 0.8), doughDeep);
+      vec3 doughWarm = mix(vec3(1.0), pow(doughHue, vec3(0.9)) * vec3(1.35, 1.0, 0.8), doughDeep * ${strength.toFixed(2)});
       reflectedLight.directDiffuse *= doughWarm;
       reflectedLight.indirectDiffuse *= doughWarm;`);
   };
   return material;
 }
 
-export function dough(detail = 1) {
+/** The pastry isn't a perfect circle. The glaze follows the same outline. */
+const wobble = (a) => 0.022 * around(a, 0, 0.9, 1, 12);
+
+export function dough(detail = 1, warmth = 1) {
   const g = grid(Math.round(1800 * detail), Math.round(560 * detail), (a, v, c) => {
     // v runs up the side, then in over the top, which the glaze hides.
     const y = clamp(v / 0.92);
     const inward = clamp((v - 0.92) / 0.08);
     const s = side(a, y);
     const round = 0.11 * Math.pow(1 - smooth(0, 0.16, y), 2) + 0.07 * Math.pow(smooth(0.86, 1, y), 2);
-    const belly = 0.035 * Math.sin(Math.PI * y);
-    const wobble = 0.022 * around(a, 0, 0.9, 1, 12);
+    const belly = 0.05 * Math.sin(Math.PI * Math.pow(y, 0.8));
     // Tucked in where the glaze sits on it.
     const under = smooth(0.8, 0.9, y);
-    const r = (0.965 + belly + wobble - round - 0.085 * under + 0.05 * s.out * (1 - 0.5 * under)) * (1 - inward);
+    const r = (0.965 + belly + wobble(a) - round - 0.035 * under + 0.05 * s.out * (1 - 0.5 * under)) * (1 - inward);
     crust(s.shade, c).lerp(CREASE, 0.54 * s.crease);
     return { at: [Math.cos(a) * r, y * HEIGHT, Math.sin(a) * r], rough: 0.7 - 0.45 * s.shine };
   });
-  return new Mesh(g, warmShadows(roughByVertex(new MeshStandardMaterial({ vertexColors: true }))));
+  return new Mesh(g, warmShadows(roughByVertex(new MeshStandardMaterial({ vertexColors: true })), warmth));
 }
 
 export const BALL_RADIUS = 0.218;
@@ -163,39 +181,36 @@ export const BALLS = [0, 1, 2, 3, 4].map((i) => {
 
 export function glaze(detail = 1, balls = BALLS) {
   const THICK = 0.1;
-  const g = grid(Math.round(900 * detail), Math.round(420 * detail), (a, v, c) => {
-    const drop = 0.15 + 0.05 * around(a, 0, 1.6, 1, 21) + 0.06 * around(a, 0, 4.2, 1, 22) + 0.025 * around(a, 0, 10, 1, 23);
-    const lip = 1.02 + 0.02 * around(a, 0, 2.2, 1, 24);
-    // Along the profile: flat top, round the shoulder, down the side, then a rolled lip tucked back under.
+  const g = grid(Math.round(1400 * detail), Math.round(600 * detail), (a, v, c) => {
+    const drop = 0.17 + 0.05 * around(a, 0, 1.6, 1, 21) + 0.06 * around(a, 0, 4.2, 1, 22) + 0.025 * around(a, 0, 10, 1, 23);
+    const lip = 0.995 + wobble(a) + 0.008 * around(a, 0, 3, 1, 24);
+    // Along the profile: flat top, one round shoulder that drapes down by `drop`, then a thick roll tucked back under.
     let r;
     let y;
     const bend = 0.2;
     if (v < 0.5) {
       r = (v / 0.5) * (lip - bend);
       y = 0;
-    } else if (v < 0.72) {
-      const t = ((v - 0.5) / 0.22) * (Math.PI / 2);
+    } else if (v < 0.8) {
+      const t = ((v - 0.5) / 0.3) * (Math.PI / 2);
       r = lip - bend + Math.sin(t) * bend;
-      y = -(1 - Math.cos(t)) * bend * 0.62;
-    } else if (v < 0.86) {
-      const t = (v - 0.72) / 0.14;
-      r = lip + 0.02 * Math.sin(t * Math.PI);
-      y = -bend * 0.62 - t * Math.max(0.02, drop - 0.1);
+      y = -(1 - Math.cos(t)) * drop;
     } else {
-      const t = ((v - 0.86) / 0.14) * Math.PI;
-      r = lip - (1 - Math.cos(t)) * THICK * 0.55;
-      y = -bend * 0.62 - Math.max(0.02, drop - 0.1) - Math.sin(t) * THICK * 0.42;
+      const t = ((v - 0.8) / 0.2) * Math.PI;
+      r = lip - (1 - Math.cos(t)) * THICK * 0.5;
+      y = -drop - Math.sin(t) * THICK * 0.5;
     }
+    r += 0.024 * Math.exp(-Math.pow((v - 0.83) / 0.08, 2)); // the icing gathers into one thick, soft edge
     const x = Math.cos(a) * r;
     const z = Math.sin(a) * r;
     const top = 1 - smooth(0.6, 0.8, v);
     const rim = smooth(0.35, 0.62, v) * (1 - smooth(0.74, 0.97, v));
     // Slow swells from spreading, stronger near the edge where the icing has run and set.
-    const swell = 0.016 * noise(x * 2.1, 3, z * 2.1) + rim * (0.026 * noise(x * 3, y * 3 + 8, z * 3) + 0.011 * noise(x * 7, y * 7 + 2, z * 7));
+    const swell = 0.016 * noise(x * 2.1, 3, z * 2.1) + rim * (0.011 * noise(x * 2.6, y * 2.6 + 8, z * 2.6) + 0.004 * noise(x * 6, y * 6 + 2, z * 6));
     let pool = 0;
     for (const [bx, bz] of balls) {
-      const d = Math.hypot(x - bx, z - bz) - BALL_RADIUS * 0.8;
-      pool += top * (d > 0 ? 0.04 * Math.exp(-d / 0.016) - 0.007 * Math.exp(-Math.pow((d - 0.06) / 0.03, 2)) : 0.04);
+      const d = Math.hypot(x - bx, z - bz) - BALL_RADIUS * 0.66;
+      pool += top * (d > 0 ? 0.05 * Math.exp(-d / 0.03) - 0.006 * Math.exp(-Math.pow((d - 0.1) / 0.035, 2)) : 0.05);
     }
     const dimple = -0.03 * top * (1 - smooth(0, 0.6, r));
     c.set('#1f0a03').lerp(new Color('#3f1808'), clamp(0.45 + 0.9 * noise(x * 1.6, 1, z * 2.4)));
@@ -208,7 +223,11 @@ export function glaze(detail = 1, balls = BALLS) {
 }
 
 export function ball(detail = 1, seed = 0) {
-  const g = new SphereGeometry(BALL_RADIUS, Math.round(180 * detail), Math.round(120 * detail));
+  // An icosahedron has no poles, so nothing pinches. Its corners are joined so it shades smoothly.
+  const base = new IcosahedronGeometry(BALL_RADIUS, Math.round(90 * detail));
+  base.deleteAttribute('uv');
+  base.deleteAttribute('normal');
+  const g = mergeVertices(base);
   const p = g.attributes.position;
   const color = new Float32Array(p.count * 3);
   const rough = new Float32Array(p.count);
@@ -217,11 +236,11 @@ export function ball(detail = 1, seed = 0) {
   for (let i = 0; i < p.count; i++) {
     const [x, y, z] = [p.getX(i), p.getY(i), p.getZ(i)].map((v) => v / BALL_RADIUS);
     const s = seed * 7.7;
-    const lump = 1 + 0.008 * noise(x * 1.8 + s, y * 1.8, z * 1.8) + 0.004 * noise(x * 7 + s, y * 7, z * 7) + 0.0012 * noise(x * 24, y * 24 + s, z * 24);
+    const lump = 1 + 0.008 * noise(x * 1.8 + s, y * 1.8, z * 1.8) + 0.004 * noise(x * 7 + s, y * 7, z * 7) + 0.0016 * noise(x * 22, y * 22 + s, z * 22);
     p.setXYZ(i, p.getX(i) * lump, p.getY(i) * lump, p.getZ(i) * lump);
-    c.set('#743d23').lerp(light, clamp(0.5 + 0.55 * noise(x * 2.2 + s, y * 2.2, z * 2.2) + 0.25 * noise(x * 9, y * 9 + s, z * 9)));
+    c.set('#743d23').lerp(light, clamp(0.5 + 0.55 * noise(x * 2.2 + s, y * 2.2, z * 2.2) + 0.25 * noise(x * 9, y * 9 + s, z * 9) + 0.3 * noise(x * 30, y * 30 + s, z * 30)));
     color.set([c.r, c.g, c.b], i * 3);
-    rough[i] = 0.36 + 0.14 * noise(x * 6, y * 6 + s, z * 6);
+    rough[i] = 0.34 + 0.14 * noise(x * 6, y * 6 + s, z * 6) + 0.2 * noise(x * 26, y * 26 + s, z * 26);
   }
   g.setAttribute('color', new BufferAttribute(color, 3));
   g.setAttribute('rough', new BufferAttribute(rough, 1));
@@ -229,12 +248,12 @@ export function ball(detail = 1, seed = 0) {
   return new Mesh(g, roughByVertex(new MeshPhysicalMaterial({ vertexColors: true, clearcoat: 0.45, clearcoatRoughness: 0.22 })));
 }
 
-export function cronut(detail = 1) {
+export function cronut(detail = 1, warmth = 1) {
   const group = new Group();
-  group.add(dough(detail), glaze(detail));
+  group.add(dough(detail, warmth), glaze(detail));
   BALLS.forEach(([x, z], i) => {
     const b = ball(detail, i);
-    b.position.set(x, HEIGHT + 0.05 + BALL_RADIUS * 0.8, z);
+    b.position.set(x, HEIGHT + 0.05 + BALL_RADIUS * 0.74, z);
     b.rotation.set(i, i * 2, 0);
     group.add(b);
   });
