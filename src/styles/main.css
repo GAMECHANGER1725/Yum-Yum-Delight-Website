@@ -274,11 +274,31 @@
   .steps b { display: block; font: 700 1.25rem / 1.35 var(--font-display); letter-spacing: -0.015em; }
   /* A 3D stage: a still in a box of fixed shape, with the live canvas fading in over it. The caption shows in every state. */
   .stage-view { position: relative; aspect-ratio: var(--stage-ratio, 1); }
-  .stage-view > :is(img, canvas) { position: absolute; inset: 0; width: 100%; height: 100%; }
-  .stage-view > img { object-fit: contain; }
+  .stage-view :is(img, canvas) { position: absolute; inset: 0; width: 100%; height: 100%; }
+  .stage-view img { object-fit: contain; }
+  .stage-view img[data-at]:not(.is-shown) { opacity: 0; }
   .stage-view > canvas { opacity: 0; touch-action: pan-y; transition: opacity 300ms linear; }
   .is-live > .stage-view > canvas { opacity: 1; }
-  .is-live > .stage-view > img { opacity: 0; transition: opacity 0s 300ms; }
+  .is-live > .stage-view img { opacity: 0; transition: opacity 0s 300ms; }
+  .pack { display: grid; }
+  .pack .stage { --stage-ratio: 5 / 4; margin-top: 2rem; }
+  .pack .stage-view { mask-image: linear-gradient(transparent, #000 4%); } /* the cronuts drop in from above */
+  .pack-back { margin-top: 3rem; }
+  @media (width >= 64rem) {
+    .pack { grid-template-columns: 5fr 7fr; column-gap: 3rem; }
+    .pack h2 { grid-column: 1 / -1; }
+    .pack .stage { grid-area: 2 / 2; position: sticky; top: calc(var(--header-h) + 2rem); align-self: start; width: min(100%, (100svh - var(--header-h) - 7rem) * 1.25); margin: 2rem 0 0 auto; }
+    .pack-steps { grid-area: 2 / 1; }
+    /* Room to scroll between steps, so the box has time to fold, fill and close. */
+    @media (scripting: enabled) {
+      .pack .steps { gap: 0; margin-top: 0; }
+      .pack .steps li { padding-block: 19svh; }
+      .pack .steps li::before { top: 19svh; }
+      .pack .steps b { position: relative; width: fit-content; margin-bottom: 0.5rem; }
+      .pack .steps b::after { content: ""; position: absolute; inset: auto 0 -0.2rem; height: 2px; background: var(--color-gold); transform: scaleX(0); transform-origin: left; transition: transform var(--t-hover) var(--ease-settle); }
+      .pack .steps .is-current b::after { transform: none; }
+    }
+  }
   .stage figcaption { margin-top: 0.75rem; font-size: var(--text-label); color: var(--color-cream-muted); }
 
   .example figcaption { margin-bottom: 0.75rem; font-weight: 700; }

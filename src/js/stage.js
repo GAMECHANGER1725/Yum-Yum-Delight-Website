@@ -16,11 +16,31 @@ function context(canvas) {
 /**
  * @param {Element} el the [data-stage] element, holding a .stage-view with the still inside
  * @param {() => Promise<{ default: Function }>} scene imports the scene's module
- * @param {{ waitForTouch?: boolean }} options on phones, hold off until the visitor first does something
+ * @param {{ waitForTouch?: boolean, progress?: () => number }} options
+ *   waitForTouch: on phones, hold off until the visitor first does something
+ *   progress: for scroll scenes, how far through it the page is, from 0 to 1. Each still says which point it shows in data-at
  */
-export function stage(el, scene, { waitForTouch = false } = {}) {
-  if (query.get('gl') === 'off' || navigator.connection?.saveData) return;
+export function stage(el, scene, { waitForTouch = false, progress } = {}) {
   const view = el.querySelector('.stage-view');
+  const forced = query.has('p') ? Math.min(1, Math.max(0, Number(query.get('p')) || 0)) : null;
+  const at = () => forced ?? Math.min(1, Math.max(0, progress()));
+  const stills = [...view.querySelectorAll('img[data-at]')];
+  if (progress && stills.length) {
+    let queued = false;
+    const show = () => {
+      queued = false;
+      const p = at();
+      const nearest = stills.reduce((a, b) => (Math.abs(b.dataset.at - p) < Math.abs(a.dataset.at - p) ? b : a));
+      stills.forEach((s) => s.classList.toggle('is-shown', s === nearest));
+    };
+    addEventListener('scroll', () => {
+      if (queued) return;
+      queued = true;
+      requestAnimationFrame(show);
+    }, { passive: true });
+    show();
+  }
+  if (query.get('gl') === 'off' || navigator.connection?.saveData) return;
   let canvas;
   let live;
   let attempt = 0; // anything still loading when this changes is out of date
@@ -52,7 +72,7 @@ export function stage(el, scene, { waitForTouch = false } = {}) {
     try {
       const [{ mount }, { default: build }] = await Promise.all([import('./three/live.js'), scene()]);
       if (mine !== attempt) return;
-      const started = await mount({ el, view, canvas, gl, build, query, light: small.matches, fail });
+      const started = await mount({ el, view, canvas, gl, build, query, light: small.matches, fail, progress: progress && at, from: () => forced ?? Number(view.querySelector('img.is-shown')?.dataset.at ?? 0) });
       if (mine !== attempt) return started.dispose();
       live = started;
       el.classList.add('is-live');

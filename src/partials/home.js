@@ -35,3 +35,10 @@ export const steps = () => `<ol class="steps">
 </ol>`;
 
 export const aboutPhoto = () => photo('Plain Croissant', { sizes: '(width >= 64rem) 50vw, 100vw', eager: true });
+
+// Three stills, one per ordering step. The live box takes over from whichever is showing.
+const BOX = [['open', 0.3], ['packed', 0.64], ['closed', 1]];
+export const packStage = () => `<figure class="stage" data-stage="box">
+  <div class="stage-view">${BOX.map(([name, at], i) => `<picture><source media="(width < 48rem)" srcset="/posters/box-${name}-phone.webp"><img${name === 'packed' ? ' class="is-shown"' : ''} src="/posters/box-${name}.webp" data-at="${at}" width="1100" height="880" loading="lazy" decoding="async" alt="${i ? '' : '3D illustration of a plain delivery box being packed with six cronuts, then closed and taped'}"></picture>`).join('')}</div>
+  <figcaption>3D illustration</figcaption>
+</figure>`;

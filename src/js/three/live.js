@@ -54,12 +54,13 @@ export function contactShadow(radius) {
 
 /**
  * A scene's module exports a function that gets { scene, light, request } and returns:
- *   fit      { width, height, target: [x, y, z], up: degrees, fov }: what must stay in the picture, or a function of the canvas's width / height
+ *   fit      { width, height, target: [x, y, z], up: degrees, fov }: what must stay in the picture. Can be a function of
+ *            the canvas's width / height and the scroll progress
  *   cronut   the scale of its largest cronut, for the size limit (1 if left out, 0 if it has none)
  *   pose(p)  for scroll scenes, a pure function of progress from 0 to 1
  *   update(seconds)  for everything else. Return true while something is still moving
  */
-export async function mount({ el, view, canvas, gl, build, query, light, fail }) {
+export async function mount({ el, view, canvas, gl, build, query, light, fail, progress, from }) {
   await pause();
   const renderer = new WebGLRenderer({ canvas, context: gl });
   renderer.debug.onShaderError = () => fail('a shader did not compile');
@@ -87,7 +88,14 @@ export async function mount({ el, view, canvas, gl, build, query, light, fail })
     sun.shadow.radius = 3;
     sun.shadow.normalBias = 0.02;
     Object.assign(sun.shadow.camera, { left: -2.2, right: 2.2, top: 2.2, bottom: -2.2, near: 0.5, far: 12 });
-    const floor = new Mesh(new PlaneGeometry(12, 12).rotateX(-Math.PI / 2), new ShadowMaterial({ opacity: 0.5, color: '#0b0602' }));
+    const shade = new ShadowMaterial({ opacity: 0.5, color: '#0b0602' });
+    // Fades out with distance, so a long shadow never ends in a straight line at the edge of the canvas.
+    shade.onBeforeCompile = (shader) => {
+      shader.vertexShader = shader.vertexShader.replace('void main() {', 'varying vec2 vFloor;\nvoid main() {\nvFloor = position.xz;');
+      shader.fragmentShader = shader.fragmentShader.replace('void main() {', 'varying vec2 vFloor;\nvoid main() {')
+        .replace('#include <tonemapping_fragment>', 'gl_FragColor.a *= 1.0 - smoothstep(0.95, 1.6, length(vFloor));\n#include <tonemapping_fragment>');
+    };
+    const floor = new Mesh(new PlaneGeometry(12, 12).rotateX(-Math.PI / 2), shade);
     floor.receiveShadow = true;
     scene.add(floor);
   }
@@ -99,18 +107,17 @@ export async function mount({ el, view, canvas, gl, build, query, light, fail })
   let set; // what the scene's module returned
   let shown = 0;
   let wanted = 0;
-  const forced = query.has('p') ? MathUtils.clamp(Number(query.get('p')) || 0, 0, 1) : null;
 
   const draw = () => renderer.render(scene, camera);
   const tick = (now) => {
     frame = 0;
     const seconds = last ? Math.min((now - last) / 1000, 0.05) : 1 / 60;
     let moving = set.update?.(seconds) ?? false;
-    if (set.pose && shown !== wanted) {
+    if (shown !== wanted) {
       shown = MathUtils.damp(shown, wanted, 9, seconds);
       if (Math.abs(shown - wanted) < 0.0005) shown = wanted;
       else moving = true;
-      set.pose(shown);
+      pose(shown);
     }
     draw();
     last = moving ? now : 0;
@@ -120,23 +127,16 @@ export async function mount({ el, view, canvas, gl, build, query, light, fail })
     if (!frame && visible && !disposed && !document.hidden) frame = requestAnimationFrame(tick);
   };
 
-  /** 0 when the stage comes into view at the bottom of the screen, 1 when it's about to leave at the top. A scene can set its own. */
-  const progress = () => {
-    const r = el.getBoundingClientRect();
-    return MathUtils.clamp((innerHeight - r.top) / (innerHeight + r.height), 0, 1);
-  };
   const scrolled = () => {
-    if (!set.pose || forced !== null) return;
-    wanted = MathUtils.clamp((set.progress ?? progress)(), 0, 1);
+    if (!progress) return;
+    wanted = progress();
     if (wanted !== shown) request();
   };
 
-  const size = () => {
+  const aim = () => {
     const width = view.clientWidth;
     const height = view.clientHeight;
-    if (!width || !height) return;
-    renderer.setSize(width, height, false);
-    const fit = typeof set.fit === 'function' ? set.fit(width / height) : set.fit;
+    const fit = typeof set.fit === 'function' ? set.fit(width / height, shown) : set.fit;
     camera.fov = fit.fov ?? 21;
     camera.aspect = width / height;
     const slope = 2 * Math.tan(MathUtils.degToRad(camera.fov / 2));
@@ -147,6 +147,15 @@ export async function mount({ el, view, canvas, gl, build, query, light, fail })
     camera.far = distance * 4;
     camera.lookAt(...fit.target);
     camera.updateProjectionMatrix();
+  };
+  const size = () => {
+    if (!view.clientWidth || !view.clientHeight) return;
+    renderer.setSize(view.clientWidth, view.clientHeight, false);
+    aim();
+  };
+  const pose = (p) => {
+    set.pose(p);
+    if (typeof set.fit === 'function') aim();
   };
 
   const listeners = new AbortController();
@@ -176,9 +185,9 @@ export async function mount({ el, view, canvas, gl, build, query, light, fail })
   try {
     set = await build({ el, scene, light, request, query, signal: listeners.signal });
     await pause();
-    size();
     // Starts in the still's state, then eases to where the page is scrolled to.
-    if (set.pose) set.pose((shown = wanted = forced ?? 0));
+    if (progress) set.pose((shown = wanted = from()));
+    size();
     await renderer.compileAsync(scene, camera);
     await pause();
     draw();

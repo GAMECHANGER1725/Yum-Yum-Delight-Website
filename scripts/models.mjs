@@ -76,5 +76,6 @@ async function bakeCrust(width, height) {
   console.log(`crust-color.avif: ${kb('crust-color.avif')}\ncrust-detail.avif: ${kb('crust-detail.avif')}`);
 }
 
-await save('cronut.glb', lightCronut());
+await save('cronut.glb', lightCronut({ dough: [120, 18], glaze: [88, 25], ball: 7, rings: true }));
+await save('cronut-small.glb', lightCronut({ dough: [48, 8], glaze: [44, 13], ball: 2, rings: false })); // six of these go in the box
 await bakeCrust(1024, 512);

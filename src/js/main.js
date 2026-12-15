@@ -1,4 +1,5 @@
 import './forms.js';
+import './pack.js';
 
 // Phone menu: <details> works without this. Escape and clicks outside close it too.
 const menu = document.querySelector('.nav-phone');

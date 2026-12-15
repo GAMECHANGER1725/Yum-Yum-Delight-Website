@@ -5,10 +5,10 @@ import { MeshoptDecoder } from 'three/addons/libs/meshopt_decoder.module.js';
 import { crust, glaze, milkChocolate } from './materials.js';
 
 /** Returns the parts by name: dough, glaze, and the ball and ring with every place they go. */
-export async function loadCronut(light) {
+export async function loadCronut(light, file = 'cronut') {
   const images = new TextureLoader();
   const [gltf, color, detail] = await Promise.all([
-    new GLTFLoader().setMeshoptDecoder(MeshoptDecoder).loadAsync('/models/cronut.glb'),
+    new GLTFLoader().setMeshoptDecoder(MeshoptDecoder).loadAsync(`/models/${file}.glb`),
     images.loadAsync('/models/crust-color.avif'),
     images.loadAsync('/models/crust-detail.avif'),
   ]);

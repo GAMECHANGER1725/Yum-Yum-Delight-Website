@@ -291,9 +291,9 @@ export function crustTexel(u, y, c) {
   return { height: relief(s.out, y), rough: 0.7 - 0.45 * s.shine };
 }
 
-/** Geometries only, named for the .glb. `at` lists where a repeated shape goes. Their materials are in src/js/three/materials.js. */
-export function lightCronut() {
-  const DOUGH = [120, 18];
+/** Geometries only, named for the .glb. `at` lists where a repeated shape goes.
+ *  dough and glaze are grid sizes, ball is the sphere's detail, rings adds the raised glaze round each ball. Their materials are in src/js/three/materials.js. */
+export function lightCronut({ dough: DOUGH, glaze: GLAZE, ball: BALL, rings }) {
   const side = grid(...DOUGH, (a, v, c) => {
     const y = v * 0.94;
     // Broad bumps are in the shape, so the outline isn't a clean curve. The flakes are in the maps.
@@ -307,9 +307,9 @@ export function lightCronut() {
   side.setAttribute('uv', new BufferAttribute(uv, 2));
 
   // Few rows over the flat middle, most of them on the shoulder and the rolled edge.
-  const top = glazeSurface(88, 25, [], (v) => (v < 0.27 ? (v / 0.27) * 0.5 : 0.5 + ((v - 0.27) / 0.73) * 0.5));
+  const top = glazeSurface(...GLAZE, [], (v) => (v < 0.27 ? (v / 0.27) * 0.5 : 0.5 + ((v - 0.27) / 0.73) * 0.5));
 
-  const sphere = new IcosahedronGeometry(BALL_RADIUS, 7);
+  const sphere = new IcosahedronGeometry(BALL_RADIUS, BALL);
   sphere.deleteAttribute('uv');
   const ball = mergeVertices(sphere);
 
@@ -326,10 +326,11 @@ export function lightCronut() {
   for (const g of [side, top, ring]) g.deleteAttribute('rough');
   for (const g of [top, ring]) g.deleteAttribute('color');
   const spots = BALLS.map(([x, z]) => [x, HEIGHT + 0.05 + 0.016 * noise(x * 2.1, 3, z * 2.1) - 0.03 * (1 - smooth(0, 0.6, Math.hypot(x, z))), z]);
-  return {
+  const parts = {
     dough: { geometry: side },
     glaze: { geometry: top },
     ball: { geometry: ball, at: spots.map(([x, y, z]) => [x, y + BALL_RADIUS * SIT, z]) },
-    ring: { geometry: ring, at: spots },
   };
+  if (rings) parts.ring = { geometry: ring, at: spots };
+  return parts;
 }
