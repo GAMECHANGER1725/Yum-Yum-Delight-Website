@@ -79,6 +79,16 @@ async function hero({ page, fail }) {
       range.selectNodeContents(el);
       return [...range.getClientRects()];
     });
+    // The headline may sit in the empty corner of the picture, so this looks at the pastry itself, not the picture's box.
+    const canvas = document.createElement('canvas');
+    [canvas.width, canvas.height] = [Math.ceil(w), Math.ceil(h)];
+    const ink = canvas.getContext('2d');
+    ink.drawImage(img, 0, 0, w, h);
+    const touches = (t, by) => {
+      const [x0, y0] = [Math.max(0, t.left - left - by), Math.max(0, t.top - top - by)];
+      const [x1, y1] = [Math.min(w, t.right - left + by), Math.min(h, t.bottom - top + by)];
+      return x1 - x0 >= 1 && y1 - y0 >= 1 && ink.getImageData(x0, y0, x1 - x0, y1 - y0).data.some((v, i) => i % 4 === 3 && v > 40);
+    };
     const bottom = (selector) => document.querySelector(selector).getBoundingClientRect().bottom;
     const upright = innerWidth < 640 && innerHeight > innerWidth;
     return {
@@ -88,16 +98,17 @@ async function hero({ page, fail }) {
         'the right edge of the screen': innerWidth - left - w,
         'the header': top - bottom('.site-header'),
         'the end of the dark section': bottom('.hero') - top - h,
-        'the text': Math.min(...text.map((t) => Math.max(t.left - left - w, left - t.right, t.top - top - h, top - t.bottom))),
+        'the text': text.some((t) => touches(t, 12)) ? 0 : 12,
       },
       below: {
+        'the croissant': top + h - innerHeight,
         ...(innerHeight >= (upright ? 640 : 560) && { 'the button': bottom('.hero .btn') - innerHeight }),
         ...(innerWidth >= 1190 && innerHeight >= 596 && { 'the prices': bottom('.hero-prices') - innerHeight }),
       },
     };
   });
   if (!found || found.fit !== 'contain') return fail('hero: the croissant picture is missing or can be cropped');
-  for (const [what, gap] of Object.entries(found.clear)) if (gap < 12) fail(`hero: the croissant is ${Math.round(gap)}px from ${what}, at least 12 needed`);
+  for (const [what, gap] of Object.entries(found.clear)) if (gap < 12) fail(`hero: the croissant is less than 12px from ${what}`);
   for (const [what, over] of Object.entries(found.below)) if (over > 0) fail(`hero: ${what}: ${Math.round(over)}px below the first screen`);
 }
 
