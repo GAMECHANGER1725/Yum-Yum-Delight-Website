@@ -25,7 +25,7 @@ export function photo(product, { sizes, detail = '', eager = false }) {
 export function cutout(product) {
   const { avif, webp } = images().cutouts[photoOf[product]];
   const set = (list) => list.map(([w, src]) => `${src} ${w}w`).join(', ');
-  const sizes = '(width >= 64rem) 54vw, 80vw';
+  const sizes = '(width >= 64rem) 60vw, (width >= 40rem) 80vw, 102vw';
   return `<picture><source type="image/avif" srcset="${set(avif)}" sizes="${sizes}"><img src="${webp[1][1]}" srcset="${set(webp)}" sizes="${sizes}" width="1200" height="1200" alt="${esc(product)}" fetchpriority="high"></picture>`;
 }
 

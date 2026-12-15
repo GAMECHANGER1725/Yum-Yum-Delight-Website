@@ -1,11 +1,11 @@
 import { cutout, esc, photo } from './html.js';
 
-const GOURMET = ['Melties Chocolate Cronut', 'Snickers Cronut', 'Kit Kat Cronut', 'M&M Cronut', 'Ferrero Cronut'];
-const LEADS = {
-  croissants: 'Plain Croissant',
-  danish: 'Raspberry Danish',
-  tarts: 'Lemon Tart',
+// The home shelves: three large photos, four medium, then four small category tiles with the photo that stands for each.
+const LARGE = ['Plain Croissant', 'Almond Croissant', 'Chocolate Croissant'];
+const MEDIUM = ['Raspberry Danish', 'Apricot Danish Round', 'Lemon Tart', 'Fresh Fruit Tart'];
+const SMALL = {
   cronuts: 'Salted Caramel Cronut',
+  'gourmet-cronuts': 'Melties Chocolate Cronut',
   'tella-balls': 'Custard Tella Ball',
   muffins: 'Orange Muffin',
 };
@@ -15,18 +15,27 @@ const tile = ({ href, product, name, price, sizes }) => `<li><a class="tile" hre
 
 export const heroCutout = () => cutout('Plain Croissant');
 
-export const heroPrices = (_, { products }) => `<ul class="hero-prices">${['Plain Croissant', 'Lemon Tart', 'Melties Chocolate Cronut'].map((name) => {
+export const heroPrices = (_, { products }) => `<ul class="hero-prices">${['Plain Croissant', 'Raspberry Danish', 'Lemon Tart'].map((name) => {
   const p = products.find((x) => x.name === name);
   return `<li><a href="/range#${p.id}"><span>${esc(name)}</span> <span>${p.prices.length > 1 ? 'from ' : ''}{{from:${name}}}</span></a></li>`;
 }).join('')}</ul>`;
 
-export const gourmetShelf = (_, { products }) => `<ul class="shelf-long">${GOURMET.map((name) => tile({
-  href: `/range#${idOf(products, name)}`, product: name, name, price: `{{from:${name}}}`, sizes: '(width >= 64rem) 20vw, 62vw',
-})).join('')}</ul>`;
-
-export const categoryShelf = (_, { categories }) => `<ul class="shelf-small">${Object.entries(LEADS).map(([id, product]) => tile({
-  href: `/range#${id}`, product, name: categories.find((c) => c.id === id).name, price: `from {{from:${id}}}`, sizes: '(width >= 64rem) 16vw, (width >= 40rem) 33vw, 50vw',
-})).join('')}</ul>`;
+export const homeShelves = (_, { categories, products }) => {
+  const shelf = (names, sizes) => names.map((name) => tile({
+    href: `/range#${idOf(products, name)}`, product: name, name, price: `${products.find((p) => p.name === name).prices.length > 1 ? 'from ' : ''}{{from:${name}}}`, sizes,
+  })).join('');
+  const all = (id, name) => `<a class="link" href="/range#${id}">All ${name}</a>`;
+  return `<ul class="shelf-large">${shelf(LARGE, '(width >= 48rem) 28vw, 72vw')}</ul>
+      <p class="shelf-links">${all('croissants', 'croissants')}</p>
+      <ul class="shelf-medium">${shelf(MEDIUM, '(width >= 48rem) 21vw, 50vw')}</ul>
+      <p class="shelf-links">${all('danish', 'danish')} ${all('tarts', 'tarts')}</p>
+      <div class="shelf-rest">
+        <ul>${Object.entries(SMALL).map(([id, product]) => tile({
+    href: `/range#${id}`, product, name: categories.find((c) => c.id === id).name, price: `from {{from:${id}}}`, sizes: '(width >= 48rem) 14vw, 50vw',
+  })).join('')}</ul>
+        <div><p>Not pictured: <a class="link" href="/range#bread-savoury">Bread &amp; savoury</a>, from {{from:bread-savoury}}.</p><p><a class="link" href="/range">See all prices</a></p></div>
+      </div>`;
+};
 
 export const steps = () => `<ol class="steps">
   <li><b>Request an account.</b> Tell us about your business and what you’d like to stock.</li>
