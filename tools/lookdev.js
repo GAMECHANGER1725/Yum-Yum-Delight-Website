@@ -34,13 +34,14 @@ if (site) {
   panel(env, '#e0a35a', 8, [6, 2.6, -6], [2.2, 5]); // rim, behind right
   sun.position.set(-4, 4.2, -1.1);
 } else {
-  panel(env, '#ffffff', 3.2, [0, 9, 0], [9, 9]);
-  panel(env, '#ffffff', 5, [3.5, 6, 5], [3.4, 1.6]);
-  panel(env, '#ffffff', 4, [-5, 5, 4], [2.4, 1.4]);
+  panel(env, '#ffffff', 1.1, [0, 9, -1], [8, 8]);
+  panel(env, '#ffffff', 0.3, [0, -3, 0], [16, 16]); // the white table
+  panel(env, '#ffffff', 7, [3, 7, 3.5], [3, 1.5]);
+  panel(env, '#ffffff', 4, [-5, 4.5, 5], [1.6, 1]);
   sun.position.set(1.4, 5, 1.6);
 }
 const pmrem = new PMREMGenerator(renderer);
-scene.environment = pmrem.fromScene(env, 0.015).texture;
+scene.environment = pmrem.fromScene(env, 0.03).texture;
 scene.environmentIntensity = Number(q.get('env') ?? 1);
 sun.castShadow = true;
 sun.shadow.mapSize.set(2048, 2048);
@@ -48,14 +49,14 @@ sun.shadow.radius = 2;
 sun.shadow.normalBias = 0.012;
 Object.assign(sun.shadow.camera, { left: -2, right: 2, top: 2, bottom: -2, near: 0.5, far: 12 });
 scene.add(sun);
-const floor = new Mesh(new PlaneGeometry(12, 12), new ShadowMaterial({ opacity: site ? 0.5 : 0.4, color: site ? '#0b0602' : '#3a2a20' }));
+const floor = new Mesh(new PlaneGeometry(12, 12), new ShadowMaterial({ opacity: site ? 0.5 : 0.28, color: site ? '#0b0602' : '#3a2a20' }));
 floor.rotation.x = -Math.PI / 2;
 floor.receiveShadow = true;
 scene.add(floor, cronut(Number(q.get('detail') ?? 1)));
 
-const camera = new PerspectiveCamera(Number(q.get('fov') ?? 22), 1, 0.1, 50);
-const up = (Number(q.get('up') ?? 35) * Math.PI) / 180;
-const far = Number(q.get('far') ?? 6.1);
+const camera = new PerspectiveCamera(Number(q.get('fov') ?? 21), 1, 0.1, 50);
+const up = (Number(q.get('up') ?? 34) * Math.PI) / 180;
+const far = Number(q.get('far') ?? 6.2);
 camera.position.set(0, 0.55 + Math.sin(up) * far, Math.cos(up) * far);
 camera.lookAt(0, 0.55, 0);
 
