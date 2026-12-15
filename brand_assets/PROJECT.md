@@ -5,7 +5,7 @@
 - **Business name**: Yum Yum Delight (legal name YUM YUM DELIGHT PTY LTD)
 - **ABN**: 44 651 091 744
 - **Model**: wholesale only. Supplies cafés and distributors
-- **Location**: made in Sydney. "Western Sydney" is fine in public copy. Never name the suburb or give a street address
+- **Location**: Mulgrave NSW. Publish the suburb only, never a street address or map pin. Keep "NSW" or "Sydney" in the same sentence, because Melbourne has a Mulgrave too
 - **Delivery**: Sydney-wide
 - **Minimum order**: none
 - **Delivery fee**: none

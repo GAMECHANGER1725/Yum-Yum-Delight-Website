@@ -14,7 +14,7 @@ const BUSINESS = {
   telephone: '+61425697725',
   foundingDate: '2021-11',
   areaServed: { '@type': 'City', name: 'Sydney' },
-  address: { '@type': 'PostalAddress', addressLocality: 'Sydney', addressRegion: 'NSW', addressCountry: 'AU' },
+  address: { '@type': 'PostalAddress', addressLocality: 'Mulgrave', addressRegion: 'NSW', addressCountry: 'AU' },
 };
 
 /** path is the canonical path. The 404 has none, so it stays out of search. */
