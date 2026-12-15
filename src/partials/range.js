@@ -49,6 +49,6 @@ export const catalogue = (_, { categories }) => categories.map((c, i) => `<secti
   ${shelf(c.products, i === 0)}
   <div class="price-tables">
   ${table(`${c.name} prices`, c.products)}
-  ${c.boxes.length ? `<h3>Boxes</h3>\n${table(`${c.name} box prices`, c.boxes, true)}` : ''}
+  ${c.boxes.length ? `<h3>${esc(c.boxesName)}</h3>\n${table(`${c.name} box prices`, c.boxes, true)}` : ''}
   </div>
 </section>`).join('\n');

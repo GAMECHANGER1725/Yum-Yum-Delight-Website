@@ -9,7 +9,10 @@ export const slug = (s) =>
 const PRICE = /\$(\d+\.\d{2})(?:\s*\(([^)]+)\))?/g;
 const sentence = (s) => s[0].toUpperCase() + s.slice(1);
 
-/** Returns [{ id, name, sizes, products, boxes }] with products { name, id, gstFree, prices: [{ size, amount }] }. */
+/** The day the current prices started, such as "12 December 2026". */
+export const priceDate = (markdown = readFileSync(PRICE_LIST, 'utf8')) => markdown.match(/Prices as of (\d{1,2} [A-Z][a-z]+ \d{4})/)[1];
+
+/** Returns [{ id, name, sizes, products, boxes, boxesName }] with products { name, id, gstFree, prices: [{ size, amount }] }. */
 export function readPriceList(markdown = readFileSync(PRICE_LIST, 'utf8')) {
   const categories = [];
   let category, group, head;
@@ -22,6 +25,7 @@ export function readPriceList(markdown = readFileSync(PRICE_LIST, 'utf8')) {
       head = null;
     } else if (line.startsWith('### ')) {
       group = category.boxes;
+      category.boxesName = line.slice(4).trim().replace(/Boxes$/, 'boxes');
       head = null;
     } else if (line.startsWith('|')) {
       const cells = line.split('|').slice(1, -1).map((c) => c.trim());

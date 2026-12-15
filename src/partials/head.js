@@ -17,12 +17,22 @@ const BUSINESS = {
   address: { '@type': 'PostalAddress', addressLocality: 'Mulgrave', addressRegion: 'NSW', addressCountry: 'AU' },
 };
 
+const WEBSITE = {
+  '@context': 'https://schema.org',
+  '@type': 'WebSite',
+  '@id': `${SITE}/#website`,
+  name: 'Yum Yum Delight',
+  url: `${SITE}/`,
+  publisher: { '@id': `${SITE}/#business` },
+};
+
 /** path is the canonical path. The 404 has none, so it stays out of search. */
 export function head({ title, description, path }) {
   const index = path
     ? `<link rel="canonical" href="${SITE}${path}">
   <meta property="og:url" content="${SITE}${path}">
-  <script type="application/ld+json">${JSON.stringify(BUSINESS)}</script>`
+  <script type="application/ld+json">${JSON.stringify(BUSINESS)}</script>${path === '/' ? `
+  <script type="application/ld+json">${JSON.stringify(WEBSITE)}</script>` : ''}`
     : '<meta name="robots" content="noindex">';
   return `<meta charset="utf-8">
   <meta name="viewport" content="width=device-width, initial-scale=1">

@@ -1,4 +1,4 @@
-import { readPriceList, allProducts, lowest } from '../../scripts/lib/price-list.mjs';
+import { readPriceList, allProducts, lowest, priceDate } from '../../scripts/lib/price-list.mjs';
 import { esc } from './html.js';
 import { head } from './head.js';
 import { header } from './header.js';
@@ -27,6 +27,7 @@ export function expand(html) {
       const price = ctx.products.find((p) => p.name === name)?.prices.find((p) => p.size === size);
       return `$${(price ?? missing(`${name} ${size}`)).amount}`;
     })
+    .replaceAll('{{price-date}}', priceDate())
     .replace(/\{\{from:([^}]+)\}\}/g, (_, key) => {
       const amount = lowest(ctx, key) ?? missing(key);
       return `<span class="price" data-from="${esc(key)}">$${amount}</span>`;

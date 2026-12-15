@@ -4,7 +4,7 @@ import { createHash } from 'node:crypto';
 import { existsSync, readdirSync, readFileSync, statSync } from 'node:fs';
 import { basename, extname, join, relative, resolve } from 'node:path';
 import { parse } from 'node-html-parser';
-import { allProducts, lowest, PRICE_LIST, readPriceList } from './lib/price-list.mjs';
+import { allProducts, lowest, PRICE_LIST, priceDate, readPriceList } from './lib/price-list.mjs';
 
 const ROOT = resolve(import.meta.dirname, '..');
 const DIST = resolve(process.argv[2] ?? join(ROOT, 'dist'));
@@ -27,6 +27,12 @@ const rawPrices = raw.join('\n').match(/\$\d+\.\d{2}/g) ?? [];
 if (products.length !== 112 || raw.length !== 112) fail('PRICE_LIST.md', `expected 112 products, parsed ${products.length}, counted ${raw.length}`);
 if (listed.length !== 175 || rawPrices.length !== 175) fail('PRICE_LIST.md', `expected 175 prices, parsed ${listed.length}, counted ${rawPrices.length}`);
 const amounts = new Set(rawPrices);
+
+// The date on the price list moves with the prices. After a price change, update both lines here and the date in PRICE_LIST.md.
+const PRICED = { date: '12 December 2026', sha: '9f2abdcd15880cd3' };
+const pricesSha = createHash('sha256').update([...listed].sort().join('\n')).digest('hex').slice(0, 16);
+if (pricesSha !== PRICED.sha && priceDate() === PRICED.date) fail('PRICE_LIST.md', `prices changed, but the date still says ${PRICED.date}`);
+else if (pricesSha !== PRICED.sha || priceDate() !== PRICED.date) fail('verify-content.mjs', `new price date: set PRICED to { date: '${priceDate()}', sha: '${pricesSha}' }`);
 
 // 2. Pages exist.
 if (!existsSync(DIST)) {
@@ -112,6 +118,7 @@ if (range) {
       if (squash(p.text) !== `$${amount}`) fail('range.html', `${el.getAttribute('data-product')} shows ${squash(p.text)} but data-price is ${amount}`);
       return `${el.getAttribute('data-product')} | ${p.getAttribute('data-size') ?? '(no data-size)'} | ${amount}`;
     }));
+  if (!squash(range.text).includes(`Prices effective ${priceDate()}`)) fail('range.html', 'does not show the price date');
   const names = range.querySelectorAll('[data-product]').map((el) => el.getAttribute('data-product'));
   for (const p of products) if (!names.includes(p.name)) fail('range.html', `missing product: ${p.name}`);
   for (const row of listed) if (!shown.includes(row)) fail('range.html', `missing or wrong price: ${row}`);
