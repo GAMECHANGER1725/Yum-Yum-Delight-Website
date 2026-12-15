@@ -38,12 +38,21 @@ async function open(browser, label, path, [width, height], options = {}) {
 }
 
 async function layout({ page, fail }) {
-  const { overflow, h1 } = await page.evaluate(() => ({
+  const { overflow, h1, misplaced } = await page.evaluate(() => ({
     overflow: document.documentElement.scrollWidth - innerWidth,
     h1: document.querySelector('h1')?.getBoundingClientRect().height ?? 0,
+    // A cell with display: none drops out of the row, so a screen reader reads later prices under the wrong size.
+    misplaced: [...document.querySelectorAll('table.prices')].flatMap((table) => {
+      const sizes = [...table.tHead.rows[0].cells].map((c) => c.textContent.trim());
+      return [...table.tBodies[0].rows].flatMap((row) => [...row.cells].filter((c) => getComputedStyle(c).display !== 'none')
+        .map((c, i) => [c.querySelector('[data-price]'), c.colSpan, sizes[i]])
+        .filter(([price, span, size]) => price && span === 1 && sizes.includes(price.dataset.size) && size !== price.dataset.size)
+        .map(([price, , size]) => `${row.dataset.product}, ${price.dataset.size} is under ${size}`));
+    }),
   }));
   if (overflow > 0) fail(`overflows sideways by ${overflow}px`);
   if (!h1) fail('headline is not visible');
+  if (misplaced.length) fail(`${misplaced.length} prices under the wrong size for screen readers, such as ${misplaced[0]}`);
 }
 
 async function stages({ page, fail }, live) {

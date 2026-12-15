@@ -317,7 +317,7 @@
     .prices-boxes :is(tbody th, td) { padding: 0; border: 0; }
     .prices-boxes tbody th { grid-row: 1 / span 4; }
     .prices-boxes td { grid-column: 2; }
-    .prices-boxes .none { display: none; }
+    .prices-boxes .none { position: absolute; width: 1px; height: 1px; overflow: hidden; clip-path: inset(50%); } /* hidden from sight only, so each price keeps its column */
     .prices-boxes .size { display: inline; margin-right: 0.375rem; }
   }
   .prices tbody tr { scroll-margin-top: calc(var(--header-h) + 7rem); }
