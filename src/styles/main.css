@@ -125,7 +125,7 @@
 @layer components {
   .wrap { width: 100%; max-width: calc(var(--container) + 2 * var(--gutter)); margin-inline: auto; padding-inline: var(--gutter); }
   .section { padding-block: var(--section-y); }
-  .display { font-size: var(--text-display); line-height: 0.98; }
+  .display { max-width: 6.8em; font-size: var(--text-display); line-height: 0.98; }
   .lead { font-size: var(--text-lead); line-height: 1.55; max-width: 40ch; }
   .price { font-family: var(--font-display); font-weight: 700; font-variant-numeric: tabular-nums; letter-spacing: -0.01em; }
 
@@ -140,6 +140,8 @@
       radial-gradient(90% 70% at 70% 100%, rgb(107 63 26 / 0.28), transparent 72%),
       var(--color-midnight);
   }
+  /* The footer is plain Midnight, so the section above it drops the glow at its bottom edge. */
+  main > .dark:last-child { background: radial-gradient(60% 50% at 22% 8%, rgb(180 120 50 / 0.2), transparent 70%), var(--color-midnight); }
   .dark::before {
     content: "";
     position: absolute;
@@ -153,6 +155,13 @@
   .link { text-decoration: underline; text-decoration-thickness: 1.5px; text-underline-offset: 0.25em; }
   .link:hover { text-decoration-thickness: 3px; }
   .link:active { opacity: 0.75; }
+
+  .actions { display: grid; gap: 1.25rem; justify-items: start; justify-self: stretch; }
+  .actions .btn { width: 100%; }
+  @media (width >= 40rem) {
+    .actions { display: flex; align-items: center; gap: 2rem; }
+    .actions .btn { width: auto; }
+  }
 
   .btn {
     position: relative;
@@ -258,12 +267,11 @@
     .nav-phone { display: none; }
   }
 
-  /* Plain Midnight, so a dark closing section runs into it without a seam. */
   .site-footer { padding-block: var(--section-y) 2rem; background: var(--color-midnight); }
-  .footer-grid { display: grid; grid-template-columns: 1fr 1fr; gap: 3rem 1.5rem; align-items: start; }
+  .footer-grid { display: grid; grid-template-columns: 1fr 1fr; gap: 3.5rem 1.5rem; align-items: start; }
   .footer-grid > div { grid-column: 1 / -1; }
-  @media (width >= 64rem) {
-    .footer-grid { grid-template-columns: repeat(4, 1fr); }
+  @media (width >= 80rem) {
+    .footer-grid { grid-template-columns: auto 1.4fr 1fr 1fr; gap: 3.5rem; }
     .footer-grid > div { grid-column: auto; }
   }
   .logo-panel { justify-self: start; padding: 3.5rem; background: var(--color-parchment); border-radius: var(--radius-lg); }

@@ -12,6 +12,7 @@ export const footer = (_, { categories }) => `<footer class="site-footer dark">
         <li><a href="${CTA_HREF}">${CTA}</a></li>
       </ul>
       <p>Order by email, Sunday to Friday. Closed Saturday.</p>
+      <p>Baked in Mulgrave, delivered Sydney-wide.</p>
     </div>
     <nav aria-label="Range">
       <h2>Range</h2>
