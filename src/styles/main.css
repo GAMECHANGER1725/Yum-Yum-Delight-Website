@@ -251,7 +251,8 @@
     .hero-grid { min-height: min(calc(100svh - var(--header-h)), 54rem); align-content: space-between; padding-block: clamp(1.5rem, 12svh - 3.5rem, 5rem) clamp(1rem, 4svh, 2.5rem); }
     .hero-text { position: relative; gap: 1.75rem; }
     .hero-product { position: absolute; z-index: -1; right: 0; top: 0; bottom: 0; height: auto; margin: 0; width: 50vw; }
-    .hero-product img { position: absolute; top: 46%; right: auto; left: 0; width: 60vw; height: auto; max-width: 62rem; transform: translateY(-50%); }
+    /* On very wide screens it moves right, because the photo cuts the croissant's right tip off flat. That edge stays off the screen. */
+    .hero-product img { position: absolute; top: 46%; right: auto; left: max(0px, 50vw - 60rem); width: 60vw; height: auto; max-width: 62rem; transform: translateY(-50%); }
     .hero-prices { display: flex; gap: 3rem; margin-top: clamp(1rem, 4svh, 2.5rem); }
     .hero-prices a { display: grid; gap: 0.125rem; border: 0; padding: 0.25rem 0; }
     .hero-prices .price { font-size: 1.75rem; }
