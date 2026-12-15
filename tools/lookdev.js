@@ -40,7 +40,7 @@ if (site) {
   sun.position.set(-4, 4.2, -1.1);
 } else {
   panel(env, '#ffffff', 1.1, [0, 9, -1], [8, 8]);
-  panel(env, '#ffffff', 0.6, [0, -3, 0], [16, 16]); // the white table
+  panel(env, '#ffffff', 0.35, [0, -3, 0], [16, 16]); // the white table
   panel(env, '#ffffff', 7, [3, 7, 3.5], [3, 1.5]);
   panel(env, '#ffffff', 4, [-5, 4.5, 5], [1.6, 1]);
   sun.position.set(1.4, 5, 1.6);
