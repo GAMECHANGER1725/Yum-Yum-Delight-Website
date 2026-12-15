@@ -244,7 +244,7 @@
   @media (40rem <= width < 64rem) {
     .hero-grid { padding-top: 6.5rem; }
     .hero-product { position: absolute; z-index: -1; top: 0.5rem; left: 0; right: 0; height: auto; margin: 0; --size: max(56vw, 24rem); }
-    .hero-product img { top: 0; right: auto; left: calc(10.7rem + 34.7vw - var(--edge) * var(--size)); width: var(--size); height: auto; }
+    .hero-product img { top: 0; right: auto; left: calc(12.2rem + 34.7vw - var(--edge) * var(--size)); width: var(--size); height: auto; }
     .hero-text .lead { max-width: calc(8rem + 34.7vw); }
   }
   @media (width >= 64rem) {

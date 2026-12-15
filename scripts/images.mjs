@@ -88,7 +88,9 @@ async function cutOut(source) {
   const n = CUT_SIZE;
   const pale = (i) => {
     const [r, g, b] = [data[i * 3], data[i * 3 + 1], data[i * 3 + 2]];
-    return Math.min(r, g, b) > 92 && Math.max(r, g, b) - Math.min(r, g, b) < 50;
+    // Grey counts as background only low down, where the shadow is. Higher up it's the sheen on the chocolate.
+    const lowDown = Math.min(1, Math.max(0, (i / n / n - 0.5) / 0.2));
+    return Math.min(r, g, b) > 170 - 100 * lowDown && Math.max(r, g, b) - Math.min(r, g, b) < 45;
   };
   const mask = Buffer.alloc(n * n, 255);
   const queue = [];
@@ -107,8 +109,8 @@ async function cutOut(source) {
     if (i >= n) visit(i - n);
     if (i < n * (n - 1)) visit(i + n);
   }
-  // Pull the edge in by about 7px so no white fringe shows on dark.
-  const alpha = await sharp(mask, { raw: { width: n, height: n, channels: 1 } }).blur(5).linear(3, -590).toColourspace('b-w').raw().toBuffer();
+  // Pull the edge in so no white fringe shows on dark. The multiplier must still reach 255 inside, or the whole pastry goes see-through.
+  const alpha = await sharp(mask, { raw: { width: n, height: n, channels: 1 } }).blur(5).linear(5, -1010).toColourspace('b-w').raw().toBuffer();
   return sharp(data, { raw: { width: n, height: n, channels: 3 } }).joinChannel(alpha, { raw: { width: n, height: n, channels: 1 } }).png().toBuffer();
 }
 for (const file of CUTOUTS) {
