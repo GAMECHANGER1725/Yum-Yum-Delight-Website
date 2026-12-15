@@ -80,17 +80,16 @@ for (const file of new Set(Object.values(files))) {
   }
 }
 
-// The hero product, cut out of its background: pale, colourless pixels joined to the photo's edge become transparent.
-const CUTOUTS = ['Malteser_Cronut.png'];
+// The hero product, cut out of its background: grey pixels joined to the photo's edge, shadow included, become transparent.
+// This suits a golden pastry. A dark glaze has grey sheen of its own and would lose it.
+const CUTOUTS = ['Plain Croissant.png'];
 const CUT_SIZE = 1200;
 async function cutOut(source) {
   const { data } = await sharp(source).removeAlpha().resize(CUT_SIZE).raw().toBuffer({ resolveWithObject: true });
   const n = CUT_SIZE;
   const pale = (i) => {
     const [r, g, b] = [data[i * 3], data[i * 3 + 1], data[i * 3 + 2]];
-    // Grey counts as background only low down, where the shadow is. Higher up it's the sheen on the chocolate.
-    const lowDown = Math.min(1, Math.max(0, (i / n / n - 0.5) / 0.2));
-    return Math.min(r, g, b) > 170 - 100 * lowDown && Math.max(r, g, b) - Math.min(r, g, b) < 45;
+    return Math.min(r, g, b) > 40 && Math.max(r, g, b) - Math.min(r, g, b) < 60;
   };
   const mask = Buffer.alloc(n * n, 255);
   const queue = [];
@@ -151,7 +150,8 @@ for (const [name, size] of [['icon-32', 32], ['icon-192', 192], ['icon-512', 512
 }
 
 // Social image: logo on Parchment beside a real photo, never on top of it.
-const og = await sharp(join(PHOTOS, 'Malteser_Cronut.png')).removeAlpha().resize(630, 630).toBuffer();
+// Cropped in by 30px, because the croissant's right tip stops flat there in the original.
+const og = await sharp(join(PHOTOS, 'Plain Croissant.png')).removeAlpha().extract({ left: 0, top: 30, width: 2350, height: 2350 }).resize(630, 630).toBuffer();
 const tile = await sharp({ create: { width: 630, height: 630, channels: 3, background: SUNK } })
   .composite([{ input: og, blend: 'multiply' }]).png().toBuffer();
 const ogLogo = await trimmed(LOGO.side).resize({ width: 420 }).toBuffer();

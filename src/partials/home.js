@@ -2,10 +2,10 @@ import { cutout, esc, photo } from './html.js';
 
 const GOURMET = ['Melties Chocolate Cronut', 'Snickers Cronut', 'Kit Kat Cronut', 'M&M Cronut', 'Ferrero Cronut'];
 const LEADS = {
-  cronuts: 'Salted Caramel Cronut',
   croissants: 'Plain Croissant',
   danish: 'Raspberry Danish',
   tarts: 'Lemon Tart',
+  cronuts: 'Salted Caramel Cronut',
   'tella-balls': 'Custard Tella Ball',
   muffins: 'Orange Muffin',
 };
@@ -13,7 +13,7 @@ const idOf = (products, name) => products.find((p) => p.name === name).id;
 
 const tile = ({ href, product, name, price, sizes }) => `<li><a class="tile" href="${href}"><span class="photo">${photo(product, { sizes })}</span><span class="tile-name">${esc(name)}</span><span class="tile-price">${price}</span></a></li>`;
 
-export const heroCutout = () => cutout('Melties Chocolate Cronut');
+export const heroCutout = () => cutout('Plain Croissant');
 
 export const heroPrices = (_, { products }) => `<ul class="hero-prices">${['Plain Croissant', 'Lemon Tart', 'Melties Chocolate Cronut'].map((name) => {
   const p = products.find((x) => x.name === name);

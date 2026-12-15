@@ -37,7 +37,7 @@ export function head({ title, description, path }) {
   <meta property="og:image" content="${SITE}/brand/og.jpg">
   <meta property="og:image:width" content="1200">
   <meta property="og:image:height" content="630">
-  <meta property="og:image:alt" content="Yum Yum Delight logo beside a Melties Chocolate Cronut">
+  <meta property="og:image:alt" content="Yum Yum Delight logo beside a Plain Croissant">
   <meta name="twitter:card" content="summary_large_image">
   <meta name="theme-color" content="#F5F0E8">
   <link rel="icon" type="image/png" sizes="32x32" href="/brand/icon-32.png">
