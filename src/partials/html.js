@@ -21,12 +21,12 @@ export function photo(product, { sizes, detail = '', eager = false }) {
   return `<picture><source type="image/avif" srcset="${set(avif)}" sizes="${sizes}"><img src="${webp[2][1]}" srcset="${set(webp)}" sizes="${sizes}" width="1280" height="1280" alt="${esc(product + (detail && ` ${detail}`))}" ${load}></picture>`;
 }
 
-/** A product cut out of its white background, for dark sections. */
+/** A product cut out of its white background, for dark sections. The picture's box is exactly the pastry's outline. */
 export function cutout(product) {
-  const { avif, webp } = images().cutouts[photoOf[product]];
+  const { avif, webp, width, height } = images().cutouts[photoOf[product]];
   const set = (list) => list.map(([w, src]) => `${src} ${w}w`).join(', ');
-  const sizes = '(width >= 64rem) 60vw, (width >= 40rem) 80vw, 102vw';
-  return `<picture><source type="image/avif" srcset="${set(avif)}" sizes="${sizes}"><img src="${webp[1][1]}" srcset="${set(webp)}" sizes="${sizes}" width="1200" height="1200" alt="${esc(product)}" fetchpriority="high"></picture>`;
+  const sizes = '(width >= 64rem) 43vw, (width >= 40rem) 60vw, 84vw';
+  return `<picture><source type="image/avif" srcset="${set(avif)}" sizes="${sizes}"><img src="${webp[1][1]}" srcset="${set(webp)}" sizes="${sizes}" width="${width}" height="${height}" alt="${esc(product)}" fetchpriority="high"></picture>`;
 }
 
 export function logo(name, alt) {

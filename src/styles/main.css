@@ -125,6 +125,7 @@
 @layer components {
   .wrap { width: 100%; max-width: calc(var(--container) + 2 * var(--gutter)); margin-inline: auto; padding-inline: var(--gutter); }
   .section { padding-block: var(--section-y); }
+  .page-top { --top: clamp(1.5rem, 7svh, 5rem); padding-top: var(--top); } /* less space above the heading on short windows */
   .display { max-width: 6.8em; font-size: var(--text-display); line-height: 1.02; }
   .lead { font-size: var(--text-lead); line-height: 1.55; max-width: 40ch; }
   .price { font-family: var(--font-display); font-weight: 700; font-variant-numeric: tabular-nums; letter-spacing: -0.01em; }
@@ -228,33 +229,32 @@
   }
 
   /* Home */
-  .hero { overflow: clip; }
-  .hero-grid { display: grid; grid-template-columns: minmax(0, 1fr); padding-bottom: 2.5rem; }
+  /* The whole croissant shows at every size: it fits inside its own box, which is limited by the window's height as well as its width. */
+  .hero { --type: var(--text-display); }
+  .hero .display { font-size: var(--type); }
+  .hero-grid { display: grid; grid-template-columns: minmax(0, 1fr); padding-block: 1.25rem 2.5rem; }
   .hero-text { display: grid; gap: 1.5rem; justify-items: start; }
-  /* --edge: where the closed pastry starts inside its square picture, as a share of the square. The film must match it. */
-  .hero-product { --edge: 0.012; position: relative; height: min(30svh, 17rem); margin-inline: calc(-1 * var(--gutter)); }
-  .hero-product img { position: absolute; top: 50%; left: 5vw; width: 102vw; height: auto; max-width: none; transform: translateY(-46%) rotate(-20deg); } /* lies across the screen, its right tip off the edge */
-  @media (width < 22.5rem) { .hero .display { font-size: 13.5vw; } } /* keeps the headline to three lines */
+  .hero-product { position: relative; height: min(25svh, 17rem); margin-bottom: 1.5rem; }
+  .hero-product img { position: absolute; inset: 0; width: 100%; height: 100%; object-fit: contain; }
+  @media (width < 22.5rem) { .hero { --type: 13.5vw; } } /* keeps the headline to three lines */
+  @media (width < 22.5rem) or (height < 40rem) { .hero-product { height: 19svh; } } /* keeps the button in view */
   .hero-prices { margin-top: 2rem; }
   .hero-prices a { display: flex; justify-content: space-between; align-items: baseline; gap: 1rem; min-height: 3rem; padding-block: 0.75rem; border-top: 1px solid var(--line); line-height: 1.3; }
   .hero-prices a > :last-child { white-space: nowrap; color: var(--color-cream-muted); }
   .hero-prices .price { font-size: 1.375rem; color: var(--color-cream); }
   .hero-prices a:active { opacity: 0.75; }
   @media (hover: hover) { .hero-prices a:hover > :first-child { text-decoration: underline; text-underline-offset: 0.25em; } }
-  /* Beside the headline: the left edge follows the end of its longest line. */
-  @media (40rem <= width < 64rem) {
-    .hero-grid { padding-top: 6.5rem; }
-    .hero-product { position: absolute; z-index: -1; top: -3.25rem; left: 0; right: 0; height: auto; margin: 0; --size: clamp(32rem, 80vw, 39rem); }
-    .hero-product img { top: 0; left: calc(8.5rem + 34.7vw - var(--edge) * var(--size)); width: var(--size); transform: none; }
-    .hero-text .lead { max-width: calc(8rem + 34.7vw); }
-  }
-  @media (width >= 64rem) {
-    .hero-grid { min-height: min(calc(100svh - var(--header-h)), 54rem); align-content: space-between; padding-block: clamp(1.5rem, 12svh - 3.5rem, 5rem) clamp(1rem, 4svh, 2.5rem); }
-    .hero-text { position: relative; gap: 1.75rem; }
-    .hero-product { position: absolute; z-index: -1; right: 0; top: 0; bottom: 0; height: auto; margin: 0; width: 50vw; }
-    /* On very wide screens it moves right, because the photo cuts the croissant's right tip off flat. That edge stays off the screen. */
-    .hero-product img { top: 44%; left: max(3vw, 50vw - 60rem); width: 60vw; max-width: 62rem; transform: translateY(-50%); }
-    .hero-prices { display: flex; gap: 3rem; margin-top: clamp(1rem, 4svh, 2.5rem); }
+  @media (width >= 40rem) and (orientation: portrait) { .hero-product { height: min(29svh, 24rem); margin-block: 0.75rem 2rem; } }
+  /* Beside the headline on landscape screens of any size. */
+  @media (width >= 64rem), (width >= 40rem) and (orientation: landscape) {
+    /* On short windows the headline shrinks, so the button and prices stay in the first screen. */
+    .hero { --type: min(var(--text-display), 11svh); }
+    .hero-grid { grid-template-columns: max(6.5 * var(--type), min(31rem, 50vw)) minmax(0, 1fr); column-gap: clamp(2rem, 4vw, 4rem); min-height: min(calc(100svh - var(--header-h)), 54rem); align-content: space-between; padding-block: clamp(1.25rem, 12svh - 3.5rem, 5rem) clamp(0.75rem, 4svh, 2.5rem); }
+    .hero-text { gap: clamp(1rem, 3.2svh, 1.75rem); }
+    /* On wide screens it grows a little way into the margin. */
+    .hero-product { grid-area: 1 / 2 / span 2 / auto; justify-self: center; width: min(100% + var(--spare), 43vw); height: auto; margin: 0 calc(-1 * var(--spare)) 0 0; --spare: max(0px, (100vw - var(--container) - 2 * var(--gutter)) / 4); }
+    .hero-product img { object-position: 50% 44%; }
+    .hero-prices { display: flex; gap: 3rem; margin-top: clamp(0.75rem, 4svh, 2.5rem); }
     .hero-prices a { display: grid; gap: 0.125rem; border: 0; padding: 0.25rem 0; }
     .hero-prices .price { font-size: 1.75rem; }
   }
@@ -289,7 +289,8 @@
   .is-live > .stage-view > canvas { opacity: 1; }
   .is-live > .stage-view img { opacity: 0; transition: opacity 0s 300ms; }
   .pack { display: grid; }
-  .pack .stage { --stage-ratio: 5 / 4; margin-top: 5rem; }
+  /* The box and its caption always fit under the header together, so a phone held sideways gets a smaller box. */
+  .pack .stage { --stage-ratio: 5 / 4; width: min(100%, (100svh - var(--header-h) - 4rem) * 1.25); margin: 5rem auto 0; }
   /* The cronuts fall in from above, so the canvas rises over the stage box and fades out of the dark. It stops short of the heading. */
   .pack .stage { --headroom: 4.5rem; --fade: 4.5rem; }
   .pack .stage-view > canvas { top: calc(-1 * var(--headroom)); height: calc(100% + var(--headroom)); pointer-events: none; mask-image: linear-gradient(transparent, #000 var(--fade)); }
@@ -297,7 +298,7 @@
   @media (width >= 64rem) {
     .pack { grid-template-columns: 5fr 7fr; column-gap: 3rem; }
     .pack h2 { grid-column: 1 / -1; }
-    .pack .stage { grid-area: 2 / 2; position: sticky; top: calc(var(--header-h) + var(--headroom)); align-self: start; width: min(100%, (100svh - var(--header-h) - 7rem) * 1.25); margin: 2rem 0 0 auto; --headroom: 3rem; --fade: 5rem; } /* stuck, the canvas reaches just up to the header, so the header never slices a cronut */
+    .pack .stage { grid-area: 2 / 2; position: sticky; top: max(var(--header-h) + var(--headroom), 50svh - 18rem); align-self: start; width: min(100%, (100svh - var(--header-h) - 7rem) * 1.25); margin: 2rem 0 0 auto; --headroom: 3rem; --fade: 5rem; } /* stuck, the canvas reaches just up to the header, so the header never slices a cronut */
     .pack-steps { grid-area: 2 / 1; }
     /* Room to scroll between steps, so the box has time to fold, fill and close. */
     @media (scripting: enabled) {
@@ -439,25 +440,26 @@
   }
   @media (width >= 64rem) {
     .account-grid { grid-template-columns: 1fr minmax(0, 34rem); gap: 0 clamp(3rem, 6vw, 6rem); align-items: start; }
-    .account-side, .contact-details { position: sticky; top: calc(var(--header-h) + 3rem); }
     .account-intro { margin-bottom: 3rem; }
   }
+  /* Only in windows tall enough to show all of it. */
+  @media (width >= 64rem) and (height >= 50rem) { .account-side, .contact-details { position: sticky; top: calc(var(--header-h) + 3rem); } }
 
   /* About and contact */
-  .about { display: grid; gap: 2.5rem; }
+  .about { display: grid; gap: clamp(1.5rem, 4svh, 2.5rem) clamp(2.5rem, 5vw, 5rem); }
   .about .lead { margin-top: 1.5rem; }
-  .about-photo { margin-inline: calc(-1 * var(--gutter)); }
+  .about-photo { width: min(100%, 56svh); }
   .about-text { display: grid; gap: 1.5rem; }
-  .about-photo img { transform: scale(1.3); }
-  @media (width >= 64rem) {
-    .about { grid-template-columns: 1fr 1fr; gap: 4rem 5rem; align-items: center; }
-    .about-photo { margin: 0; }
-    .about-text { grid-column: 1 / -1; grid-template-columns: 1fr 1fr; gap: 5rem; }
+  @media (width >= 64rem), (width >= 40rem) and (orientation: landscape) {
+    .about { grid-template: auto 1fr / minmax(0, 1.15fr) minmax(0, 1fr); align-items: start; }
+    /* The whole photo fits under the header, whatever the window's height. */
+    .about-photo { grid-area: 1 / 2 / span 2 / auto; justify-self: end; width: min(100%, 100svh - var(--header-h) - 2 * var(--top)); max-width: 36rem; }
+    .about-text { gap: 1.25rem; max-width: 34rem; }
   }
   .contact { display: grid; gap: 3rem; }
   .contact-details { container-type: inline-size; }
-  .contact-links { display: grid; gap: 0.75rem; justify-items: start; margin-block: 2rem; font: 700 min(2.5rem, 5.9cqi) / 1.3 var(--font-display); letter-spacing: -0.03em; }
-  .contact-account { display: grid; gap: 1rem; justify-items: start; margin-top: 2.5rem; }
+  .contact-links { display: grid; gap: 0.75rem; justify-items: start; margin-block: min(2rem, 3.5svh); font: 700 min(2.5rem, 5.9cqi) / 1.3 var(--font-display); letter-spacing: -0.03em; }
+  .contact-account { display: grid; gap: 1rem; justify-items: start; margin-top: min(2.5rem, 4.5svh); }
   @media (width >= 64rem) { .contact { grid-template-columns: 1fr minmax(0, 32rem); gap: 5rem; align-items: start; } }
 
   .site-header { position: sticky; top: 0; z-index: 50; background: var(--color-parchment); color: var(--color-chocolate); border-bottom: 1px solid var(--line); }

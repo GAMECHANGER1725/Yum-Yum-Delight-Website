@@ -43,7 +43,7 @@ export const steps = () => `<ol class="steps">
   <li><b>We deliver, anywhere in Sydney.</b> There’s no minimum order and no delivery fee.</li>
 </ol>`;
 
-export const aboutPhoto = () => photo('Plain Croissant', { sizes: '(width >= 64rem) 50vw, 100vw', eager: true });
+export const aboutPhoto = () => photo('Chocolate Croissant', { sizes: '(width >= 64rem) 36rem, 92vw', eager: true });
 
 // Three stills, one per ordering step. The live box takes over from whichever is showing.
 const BOX = [['open', 0.3], ['packed', 0.64], ['closed', 1]];

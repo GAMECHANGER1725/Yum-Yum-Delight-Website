@@ -84,6 +84,7 @@ for (const file of new Set(Object.values(files))) {
 // This suits a golden pastry. A dark glaze has grey sheen of its own and would lose it.
 const CUTOUTS = ['Plain Croissant.png'];
 const CUT_SIZE = 1200;
+const CUT_TURN = -14; // degrees. The photo's straight right edge stops showing, and the pastry lies flatter, which suits short windows
 async function cutOut(source) {
   const { data } = await sharp(source).removeAlpha().resize(CUT_SIZE).raw().toBuffer({ resolveWithObject: true });
   const n = CUT_SIZE;
@@ -110,11 +111,13 @@ async function cutOut(source) {
   }
   // Pull the edge in so no white fringe shows on dark. The multiplier must still reach 255 inside, or the whole pastry goes see-through.
   const alpha = await sharp(mask, { raw: { width: n, height: n, channels: 1 } }).blur(5).linear(5, -1010).toColourspace('b-w').raw().toBuffer();
-  return sharp(data, { raw: { width: n, height: n, channels: 3 } }).joinChannel(alpha, { raw: { width: n, height: n, channels: 1 } }).png().toBuffer();
+  const cut = await sharp(data, { raw: { width: n, height: n, channels: 3 } }).joinChannel(alpha, { raw: { width: n, height: n, channels: 1 } }).png().toBuffer();
+  const turned = await sharp(cut).rotate(CUT_TURN, { background: '#0000' }).png().toBuffer();
+  return sharp(turned).trim({ threshold: 1 }).png().toBuffer(); // the picture ends where the pastry does
 }
 for (const file of CUTOUTS) {
   const source = readFileSync(join(PHOTOS, file));
-  const id = `${slug(basename(file, '.png'))}-cut-${hash(source, cutOut.toString())}`;
+  const id = `${slug(basename(file, '.png'))}-cut-${hash(source, cutOut.toString(), String(CUT_TURN))}`;
   const photo = (manifest.cutouts[file] = { avif: [], webp: [] });
   let cut;
   for (const [format, options] of Object.entries(FORMATS)) {
@@ -127,6 +130,8 @@ for (const file of CUTOUTS) {
       photo[format].push([width, src]);
     }
   }
+  const { width, height } = await sharp(join(IMG, basename(photo.webp.at(-1)[1]))).metadata();
+  Object.assign(photo, { width, height });
 }
 
 for (const [name, logo] of Object.entries(LOGO)) {

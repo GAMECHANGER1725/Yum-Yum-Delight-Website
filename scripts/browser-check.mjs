@@ -1,10 +1,12 @@
-// Opens every built page in Chromium and WebKit at phone, tablet and desktop widths, and with motion, WebGL or JavaScript off.
+// Opens every built page in Chromium and WebKit at phone, tablet and desktop sizes, resizes it through more, and opens it with motion, WebGL or JavaScript off.
 // A 3D section is marked [data-stage]: it has a still image inside, and sets window.__app.renderer once its canvas is live.
 import { chromium, webkit } from 'playwright';
 import sharp from 'sharp';
 import { ORIGIN, PAGES, serve } from './lib/preview.mjs';
 
 const WIDTHS = [[390, 844], [768, 1024], [1440, 900]];
+// Each page is also resized through these: small, sideways and split-screen windows, laptops with the browser's bars showing, and very wide ones.
+const RESIZES = [[320, 568], [390, 664], [600, 600], [640, 800], [667, 375], [844, 390], [1024, 576], [1190, 596], [1280, 640], [1470, 740], [1920, 950], [3440, 1300]];
 const MODES = { reduced: { reducedMotion: 'reduce' }, 'no-webgl': {}, 'no-js': { javaScriptEnabled: false } };
 // Real GPU, as visitors have. The frame limit is lifted so frame time shows the work done, not the display's refresh rate.
 const GPU = process.platform === 'darwin' ? ['--use-angle=metal'] : [];
@@ -21,7 +23,7 @@ let checks = 0;
 async function open(browser, label, path, [width, height], options = {}) {
   const context = await browser.newContext({ viewport: { width, height }, ...options });
   const page = await context.newPage();
-  const fail = (what) => failures.push(`${label} ${path} @${width}: ${what}`);
+  const fail = (what) => failures.push(`${label} ${path} @${Object.values(page.viewportSize()).join('x')}: ${what}`);
   page.on('pageerror', (e) => fail(`page error: ${e.message}`));
   page.on('console', (m) => m.type() === 'error' && fail(`console: ${m.text()}`));
   page.on('requestfailed', (r) => fail(`failed request: ${r.url()} ${r.failure()?.errorText}`));
@@ -58,6 +60,60 @@ async function layout({ page, fail }) {
   if (overflow > 0) fail(`overflows sideways by ${overflow}px`);
   if (!h1) fail('headline is not visible');
   if (misplaced.length) fail(`${misplaced.length} prices under the wrong size for screen readers, such as ${misplaced[0]}`);
+}
+
+/** The home page's croissant is whole and clear of everything around it, and the first screen holds what it must. */
+async function hero({ page, fail }) {
+  const found = await page.evaluate(async () => {
+    const img = document.querySelector('.hero-product img');
+    if (!img) return null;
+    await img.decode();
+    const box = img.getBoundingClientRect();
+    const scale = Math.min(box.width / img.naturalWidth, box.height / img.naturalHeight);
+    const [w, h] = [img.naturalWidth * scale, img.naturalHeight * scale];
+    const [x, y] = getComputedStyle(img).objectPosition.split(' ').map((v) => parseFloat(v) / 100);
+    const left = box.left + (box.width - w) * x;
+    const top = box.top + (box.height - h) * y;
+    const range = document.createRange();
+    const text = [...document.querySelectorAll('.hero h1, .hero p, .hero .actions > *, .hero-prices a')].flatMap((el) => {
+      range.selectNodeContents(el);
+      return [...range.getClientRects()];
+    });
+    const bottom = (selector) => document.querySelector(selector).getBoundingClientRect().bottom;
+    const upright = innerWidth < 640 && innerHeight > innerWidth;
+    return {
+      fit: getComputedStyle(img).objectFit,
+      clear: {
+        'the left edge of the screen': left,
+        'the right edge of the screen': innerWidth - left - w,
+        'the header': top - bottom('.site-header'),
+        'the end of the dark section': bottom('.hero') - top - h,
+        'the text': Math.min(...text.map((t) => Math.max(t.left - left - w, left - t.right, t.top - top - h, top - t.bottom))),
+      },
+      below: {
+        ...(innerHeight >= (upright ? 640 : 560) && { 'the button': bottom('.hero .btn') - innerHeight }),
+        ...(innerWidth >= 1190 && innerHeight >= 596 && { 'the prices': bottom('.hero-prices') - innerHeight }),
+      },
+    };
+  });
+  if (!found || found.fit !== 'contain') return fail('hero: the croissant picture is missing or can be cropped');
+  for (const [what, gap] of Object.entries(found.clear)) if (gap < 12) fail(`hero: the croissant is ${Math.round(gap)}px from ${what}, at least 12 needed`);
+  for (const [what, over] of Object.entries(found.below)) if (over > 0) fail(`hero: ${what}: ${Math.round(over)}px below the first screen`);
+}
+
+/** Nothing that stays put while the page scrolls is taller than its room, and a 3D scene fits under the header with its caption. */
+async function fits({ page, fail }) {
+  const tall = await page.evaluate(() => {
+    const header = document.querySelector('.site-header').offsetHeight;
+    return [...document.querySelectorAll('main, main *')].flatMap((el) => {
+      const { position, top } = getComputedStyle(el);
+      const stuck = position === 'sticky' && top !== 'auto';
+      if ((!stuck && !el.matches('[data-stage]')) || !el.checkVisibility()) return [];
+      const over = (stuck ? parseFloat(top) : header) + el.offsetHeight - innerHeight;
+      return over > 0 ? [`.${el.classList[0]} is ${Math.round(over)}px taller than the window has room for`] : [];
+    });
+  });
+  tall.forEach(fail);
 }
 
 async function stages({ page, fail }, path, live) {
@@ -128,7 +184,7 @@ async function sameAsStill(browser, label, path, size) {
       const { channels } = await sharp(difference).stats();
       const mean = Math.max(...channels.slice(0, 3).map((c) => c.mean));
       checks++;
-      if (mean > 4) failures.push(`${label} ${path} @${size[0]}: ${name}: the still at ${at} doesn't match the live scene (${mean.toFixed(1)} of 255 apart)`);
+      if (mean > 4) failures.push(`${label} ${path} @${size.join('x')}: ${name}: the still at ${at} doesn't match the live scene (${mean.toFixed(1)} of 255 apart)`);
     }
   }
 }
@@ -194,10 +250,22 @@ try {
       for (const size of WIDTHS) {
         const tab = await open(browser, name, path, size);
         await layout(tab);
+        await fits(tab);
+        if (path === '/') await hero(tab);
         await stages(tab, path, true);
         if (size === WIDTHS[2]) await recovery(tab, path);
         await tab.context.close();
       }
+      const resized = await open(browser, name, path, RESIZES[0]);
+      for (const [width, height] of RESIZES) {
+        await resized.page.setViewportSize({ width, height });
+        await resized.page.evaluate(() => new Promise((done) => requestAnimationFrame(() => requestAnimationFrame(done))));
+        await layout(resized);
+        await fits(resized);
+        if (path === '/') await hero(resized);
+        checks++;
+      }
+      await resized.context.close();
       if (name === 'chromium') for (const size of WIDTHS) await sameAsStill(browser, name, path, size);
       for (const [mode, options] of Object.entries(MODES)) {
         const tab = await open(browser, `${name} ${mode}`, path, WIDTHS[0], options);
@@ -224,4 +292,4 @@ if (failures.length) {
   console.error(`browser-check: ${lines.length} problem(s)\n  ${lines.join('\n  ')}`);
   process.exit(1);
 }
-console.log(`browser-check: ${checks} page loads, no problems.`);
+console.log(`browser-check: ${checks} checks of a page, no problems.`);
