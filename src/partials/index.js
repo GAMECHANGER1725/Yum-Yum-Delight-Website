@@ -9,7 +9,7 @@ import * as home from './home.js';
 import * as forms from './forms.js';
 
 const partials = { head, header, footer, cta, ...range, ...home, ...forms };
-const ORDER = ['croissants', 'danish', 'muffins', 'tarts', 'tella-balls', 'cronuts', 'gourmet-cronuts', 'bread-savoury'];
+const ORDER = ['croissants', 'danish', 'tarts', 'cronuts', 'gourmet-cronuts', 'tella-balls', 'muffins', 'bread-savoury'];
 
 export function expand(html) {
   const categories = readPriceList().sort((a, b) => ORDER.indexOf(a.id) - ORDER.indexOf(b.id));
