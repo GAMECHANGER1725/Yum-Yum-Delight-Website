@@ -10,6 +10,11 @@ const MODES = { reduced: { reducedMotion: 'reduce' }, 'no-webgl': {}, 'no-js': {
 const GPU = process.platform === 'darwin' ? ['--use-angle=metal'] : [];
 const FRAME_LIMITS = [[1, 16.7], [4, 33]];
 
+// The 3D each page must have, with its limits: [draw calls, triangles] for desktop and phone, shadow included.
+const STAGES = {
+  '/wholesale': { box: { desktop: [12, 45000], phone: [6, 22000] } },
+};
+
 const failures = [];
 let checks = 0;
 
@@ -55,12 +60,18 @@ async function layout({ page, fail }) {
   if (misplaced.length) fail(`${misplaced.length} prices under the wrong size for screen readers, such as ${misplaced[0]}`);
 }
 
-async function stages({ page, fail }, live) {
-  for (const stage of await page.locator('[data-stage]').all()) {
-    const name = await stage.getAttribute('data-stage');
+async function stages({ page, fail }, path, live) {
+  const expected = STAGES[path] ?? {};
+  const found = await page.locator('[data-stage]').evaluateAll((all) => all.map((s) => s.dataset.stage));
+  for (const name of Object.keys(expected)) if (!found.includes(name)) fail(`${name}: the 3D stage is missing from the page`);
+  for (const name of found) if (!expected[name]) fail(`${name}: not in this script's list of stages`);
+  for (const name of found) {
+    const stage = page.locator(`[data-stage="${name}"]`);
     await stage.scrollIntoViewIfNeeded();
+    const caption = await stage.locator('figcaption').innerText().catch(() => '');
+    if (!/3D illustration/.test(caption)) fail(`${name}: no "3D illustration" caption`);
     if (!live) {
-      const still = await stage.locator('img').first().evaluate((i) => i.decode().then(() => i.checkVisibility({ opacityProperty: true }) && i.naturalWidth > 0)).catch(() => false);
+      const still = await showsStill(stage);
       if (!still) fail(`${name}: no still image`);
       if (await page.evaluate(() => !!window.__app?.renderer)) fail(`${name}: 3D started when it should be off`);
       continue;
@@ -73,6 +84,49 @@ async function stages({ page, fail }, live) {
     await page.waitForTimeout(500);
     const { channels } = await sharp(await stage.locator('canvas').screenshot()).stats();
     if (Math.max(...channels.slice(0, 3).map((c) => c.stdev)) < 1.5) fail(`${name}: canvas is blank`);
+    const size = page.viewportSize().width < 768 ? 'phone' : 'desktop';
+    const { calls, triangles } = await page.evaluate(() => {
+      window.__app.draw();
+      return window.__app.renderer.info.render;
+    });
+    const [maxCalls, maxTriangles] = expected[name]?.[size] ?? [0, 0];
+    if (calls > maxCalls) fail(`${name}: ${calls} draw calls, limit ${maxCalls}`);
+    if (triangles > maxTriangles) fail(`${name}: ${triangles} triangles, limit ${maxTriangles}`);
+  }
+}
+
+/** A still has loaded and can be seen. */
+const showsStill = (stage) => stage.evaluate(async (el) => {
+  for (const img of el.querySelectorAll('img')) {
+    if (!img.checkVisibility({ opacityProperty: true })) continue;
+    await img.decode().catch(() => {});
+    if (img.naturalWidth) return true;
+  }
+  return false;
+});
+
+/** At rest nothing is drawn, a lost graphics context brings the still back, and the 3D returns after the back button. */
+async function recovery({ page, fail }, path) {
+  const live = () => page.waitForFunction(() => window.__app?.renderer, null, { timeout: 15000 }).then(() => true, () => false);
+  for (const name of Object.keys(STAGES[path] ?? {})) {
+    const stage = page.locator(`[data-stage="${name}"]`);
+    if (!await page.evaluate(() => !!window.__app)) continue; // already reported by stages()
+    const drawn = () => page.evaluate(() => window.__app.renderer.info.render.frame);
+    await page.waitForTimeout(2000);
+    const before = await drawn();
+    await page.waitForTimeout(1000);
+    if (await drawn() !== before) fail(`${name}: still drawing with nothing moving`);
+
+    await page.evaluate((to) => dispatchEvent(new PageTransitionEvent(to, { persisted: true })), 'pagehide');
+    if (await stage.locator('canvas').count()) fail(`${name}: graphics memory is kept after leaving the page`);
+    await page.evaluate((to) => dispatchEvent(new PageTransitionEvent(to, { persisted: true })), 'pageshow');
+    if (!await live()) {
+      fail(`${name}: 3D doesn't come back with the back button`);
+      continue;
+    }
+    await page.evaluate(() => window.__app.renderer.getContext().getExtension('WEBGL_lose_context').loseContext());
+    await page.waitForTimeout(500);
+    if (await page.evaluate(() => !!window.__app) || !await showsStill(stage)) fail(`${name}: no still after losing the graphics context`);
   }
 }
 
@@ -112,13 +166,14 @@ try {
       for (const size of WIDTHS) {
         const tab = await open(browser, name, path, size);
         await layout(tab);
-        await stages(tab, true);
+        await stages(tab, path, true);
+        if (size === WIDTHS[2]) await recovery(tab, path);
         await tab.context.close();
       }
       for (const [mode, options] of Object.entries(MODES)) {
         const tab = await open(browser, `${name} ${mode}`, path, WIDTHS[0], options);
         await layout(tab);
-        await stages(tab, false);
+        await stages(tab, path, false);
         await tab.context.close();
       }
     }
@@ -127,7 +182,7 @@ try {
   browsers.unlimited = unlimited;
   for (const path of PAGES) {
     const tab = await open(unlimited, 'frame time', path, WIDTHS[2]);
-    await stages(tab, true);
+    await stages(tab, path, true);
     await frameTime(tab);
     await tab.context.close();
   }
