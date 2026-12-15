@@ -27,13 +27,12 @@ const WHITE_POINT = {
 };
 const gain = (file) => (WHITE_POINT[file] ? Math.min(1.15, 250 / WHITE_POINT[file]) : 1);
 
-// The muffins are shot smaller than everything else, so they're cropped in. At 1.25 the Orange Muffin's icing is cut off.
-const ZOOM = 1.12;
-const SOURCE_SIZE = 2380;
-const muffinCrop = () => {
-  const size = Math.round(SOURCE_SIZE / ZOOM);
-  const edge = Math.floor((SOURCE_SIZE - size) / 2);
-  return { left: edge, top: edge, width: size, height: size };
+// The muffins are shot smaller than everything else, so these four are cropped in: [left, top, size] in the 2380px originals.
+const CROP = {
+  'Blueberry Muffin.png': [102, 71, 2094],
+  'Chocolate Muffin.png': [126, 119, 2094],
+  'Orange Muffin.png': [74, 60, 2166],
+  'Raspberry Muffin.png': [100, 48, 2094],
 };
 
 // Ink area of each logo. Untrimmed, a 40px-high image gives a 19.5px wordmark.
@@ -64,7 +63,7 @@ let made = 0;
 const files = JSON.parse(readFileSync(join(ROOT, 'src/data/photos.json'), 'utf8'));
 for (const file of new Set(Object.values(files))) {
   const source = readFileSync(join(PHOTOS, file));
-  const crop = file.endsWith('Muffin.png') ? muffinCrop() : null;
+  const crop = CROP[file];
   const settings = JSON.stringify([gain(file), FORMATS, crop]);
   const id = `${slug(basename(file, '.png'))}-${hash(source, settings)}`;
   const photo = (manifest.photos[file] = { avif: [], webp: [] });
@@ -73,7 +72,7 @@ for (const file of new Set(Object.values(files))) {
       const src = await emit(`${id}-${width}.${format}`, () => {
         made++;
         const image = sharp(source).toColourspace('srgb').removeAlpha().linear(gain(file), 0);
-        if (crop) image.extract(crop);
+        if (crop) image.extract({ left: crop[0], top: crop[1], width: crop[2], height: crop[2] });
         return image.resize(width)[format](options).toBuffer();
       });
       photo[format].push([width, src]);
