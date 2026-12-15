@@ -107,8 +107,8 @@ async function cutOut(source) {
     if (i >= n) visit(i - n);
     if (i < n * (n - 1)) visit(i + n);
   }
-  // Pull the edge in by about 4px so no white fringe shows on dark.
-  const alpha = await sharp(mask, { raw: { width: n, height: n, channels: 1 } }).blur(4).linear(3, -480).toColourspace('b-w').raw().toBuffer();
+  // Pull the edge in by about 7px so no white fringe shows on dark.
+  const alpha = await sharp(mask, { raw: { width: n, height: n, channels: 1 } }).blur(5).linear(3, -590).toColourspace('b-w').raw().toBuffer();
   return sharp(data, { raw: { width: n, height: n, channels: 3 } }).joinChannel(alpha, { raw: { width: n, height: n, channels: 1 } }).png().toBuffer();
 }
 for (const file of CUTOUTS) {

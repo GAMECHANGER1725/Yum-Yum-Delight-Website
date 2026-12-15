@@ -11,14 +11,15 @@ addEventListener('click', (e) => {
   if (menu.open && (!menu.contains(e.target) || e.target.closest('a'))) menu.open = false;
 });
 
-// One gold button in view at a time: the header's turns gold once the page's own has scrolled away.
+// One gold button in view at a time: the header's turns gold once the page's own, or the form it leads to, has scrolled away.
 const header = document.querySelector('.site-header');
 const goldInView = new Set();
 const goldObserver = new IntersectionObserver((entries) => {
   for (const e of entries) goldInView[e.isIntersecting ? 'add' : 'delete'](e.target);
   header.classList.toggle('is-gold', !goldInView.size);
 }, { rootMargin: '-80px 0px 0px' });
-document.querySelectorAll('main .btn-gold').forEach((b) => goldObserver.observe(b));
+const enquiry = document.querySelector('#enquiry');
+(enquiry ? [enquiry] : document.querySelectorAll('main .btn-gold')).forEach((b) => goldObserver.observe(b));
 
 // Price list tabs: mark the category being read and slide the underline to it.
 const tabs = document.querySelector('.tabs');

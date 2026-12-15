@@ -22,7 +22,7 @@ ${body}
 ${button}
 <p class="form-failed" role="alert" hidden>That didn’t send. Nothing you typed is lost, so you can try again, or email <a class="link" href="mailto:info.yumyumdelight@gmail.com">info.yumyumdelight@gmail.com</a>.</p>
 </form>
-<div class="form-sent" tabindex="-1" hidden><h2>Enquiry sent.</h2><p>We’ll reply by email or phone.</p></div>`;
+<div class="form-sent" tabindex="-1" hidden><h2>Enquiry sent.</h2><p>We’ll reply by email or phone.</p><p><a class="link" href="/range">See all prices</a></p></div>`;
 
 const email = { name: 'email', label: 'Email', type: 'email', autocomplete: 'email', error: 'Enter an email address like name@cafe.com.au' };
 const phone = { name: 'phone', label: 'Phone', type: 'tel', autocomplete: 'tel' };
