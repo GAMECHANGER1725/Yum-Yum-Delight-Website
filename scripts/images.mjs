@@ -46,7 +46,7 @@ mkdirSync(IMG, { recursive: true });
 mkdirSync(BRAND, { recursive: true });
 mkdirSync(join(ROOT, '.cache'), { recursive: true });
 
-const manifest = { photos: {}, logos: {} };
+const manifest = { photos: {}, logos: {}, cutouts: {} };
 const keep = new Set();
 const hash = (...parts) => parts.reduce((h, p) => h.update(p), createHash('sha256')).digest('hex').slice(0, 8);
 
@@ -74,6 +74,54 @@ for (const file of new Set(Object.values(files))) {
         const image = sharp(source).toColourspace('srgb').removeAlpha().linear(gain(file), 0);
         if (crop) image.extract({ left: crop[0], top: crop[1], width: crop[2], height: crop[2] });
         return image.resize(width)[format](options).toBuffer();
+      });
+      photo[format].push([width, src]);
+    }
+  }
+}
+
+// The hero product, cut out of its background: pale, colourless pixels joined to the photo's edge become transparent.
+const CUTOUTS = ['Malteser_Cronut.png'];
+const CUT_SIZE = 1200;
+async function cutOut(source) {
+  const { data } = await sharp(source).removeAlpha().resize(CUT_SIZE).raw().toBuffer({ resolveWithObject: true });
+  const n = CUT_SIZE;
+  const pale = (i) => {
+    const [r, g, b] = [data[i * 3], data[i * 3 + 1], data[i * 3 + 2]];
+    return Math.min(r, g, b) > 92 && Math.max(r, g, b) - Math.min(r, g, b) < 50;
+  };
+  const mask = Buffer.alloc(n * n, 255);
+  const queue = [];
+  const visit = (i) => {
+    if (mask[i] && pale(i)) {
+      mask[i] = 0;
+      queue.push(i);
+    }
+  };
+  for (let i = 0; i < n; i++) [i, (n - 1) * n + i, i * n, i * n + n - 1].forEach(visit);
+  while (queue.length) {
+    const i = queue.pop();
+    const x = i % n;
+    if (x > 0) visit(i - 1);
+    if (x < n - 1) visit(i + 1);
+    if (i >= n) visit(i - n);
+    if (i < n * (n - 1)) visit(i + n);
+  }
+  // Pull the edge in by about 4px so no white fringe shows on dark.
+  const alpha = await sharp(mask, { raw: { width: n, height: n, channels: 1 } }).blur(4).linear(3, -480).toColourspace('b-w').raw().toBuffer();
+  return sharp(data, { raw: { width: n, height: n, channels: 3 } }).joinChannel(alpha, { raw: { width: n, height: n, channels: 1 } }).png().toBuffer();
+}
+for (const file of CUTOUTS) {
+  const source = readFileSync(join(PHOTOS, file));
+  const id = `${slug(basename(file, '.png'))}-cut-${hash(source, cutOut.toString())}`;
+  const photo = (manifest.cutouts[file] = { avif: [], webp: [] });
+  let cut;
+  for (const [format, options] of Object.entries(FORMATS)) {
+    for (const width of [480, 800, 1200]) {
+      const src = await emit(`${id}-${width}.${format}`, async () => {
+        made++;
+        cut ??= await cutOut(source);
+        return sharp(cut).resize(width)[format](options).toBuffer();
       });
       photo[format].push([width, src]);
     }
