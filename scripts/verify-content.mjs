@@ -44,7 +44,8 @@ const files = walk(DIST);
 // 3 to 5. Banned text, in raw files and in the text people and search engines read.
 const BANNED = ['yennora', '$50 minimum', 'minimum order of', 'delivery is charged', 'passionate about', 'unconfirmed', 'placehold.co'];
 const PREMIUM_NAMES = products.map((p) => p.name).filter((n) => /premium/i.test(n)).sort((a, b) => b.length - a.length);
-const STREET = /\b\d+[a-z]?\s+(?:[a-z][\w'’-]+\s+){1,3}(?:road|rd|street|st|avenue|ave|drive|dr)\b/i;
+// A number from 1900 to 2099 is read as a year, so "since November 2021 we drive" is fine.
+const STREET = /\b(?!(?:19|20)\d\d\s)\d+[a-z]?\s+(?:[a-z][\w'’-]+\s+){1,3}(?:road|rd|street|st|avenue|ave|drive|dr)\b/i;
 const banned = (where, text) => {
   const lower = text.toLowerCase();
   for (const phrase of BANNED) if (lower.includes(phrase)) fail(where, `contains "${phrase}"`);
@@ -97,7 +98,9 @@ for (const { name, root } of pages) {
   for (const el of ctas) if (!['Request a Wholesale Account', 'Get Pricing'].includes(squash(el.text))) fail(name, `primary CTA reads "${squash(el.text)}"`);
 
   // 15. Payment terms stay marked as an example.
-  if (/14-day/.test(visible) && !root.querySelector('[data-placeholder="payment-terms"]')?.text.includes('14-day')) fail(name, '14-day terms without the payment-terms placeholder');
+  const noTerms = root.querySelector('body').clone();
+  noTerms.querySelectorAll('script, style, [data-placeholder="payment-terms"]').forEach((el) => el.remove());
+  if ([squash(noTerms.structuredText), squash(noTerms.text), ...attributes].some((text) => /14[-\s]day/i.test(text))) fail(name, '14-day terms without the payment-terms placeholder');
 }
 
 // 6, 7 and 9. The range page against the list, both ways.
