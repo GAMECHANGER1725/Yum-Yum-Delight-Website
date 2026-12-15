@@ -3,6 +3,7 @@ node_modules/
 dist/
 .cache/
 public/img/
+public/brand/
 
 # Local screenshots
 temporary screenshots/
