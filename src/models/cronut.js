@@ -3,6 +3,7 @@
 import { BufferAttribute, BufferGeometry, Color, Group, Mesh, MeshPhysicalMaterial, MeshStandardMaterial, IcosahedronGeometry } from 'three';
 import { mergeVertices } from 'three/addons/utils/BufferGeometryUtils.js';
 import { ImprovedNoise } from 'three/addons/math/ImprovedNoise.js';
+import { warmShadows } from '../js/three/materials.js';
 
 const perlin = new ImprovedNoise();
 const noise = (x, y, z) => perlin.noise(x + 31.7, y + 17.3, z + 5.1);
@@ -115,7 +116,12 @@ function grid(cols, rows, point) {
   g.setAttribute('rough', new BufferAttribute(rough, 1));
   g.setIndex(new BufferAttribute(index, 1));
   g.computeVertexNormals();
-  // Join the seam where the grid meets itself.
+  joinSeam(g, cols, rows);
+  return g;
+}
+
+/** Smooths the seam where the grid meets itself. */
+function joinSeam(g, cols, rows) {
   const normal = g.attributes.normal;
   for (let r = 0; r <= rows; r++) {
     const a = r * (cols + 1);
@@ -124,7 +130,6 @@ function grid(cols, rows, point) {
     const l = Math.hypot(...v) || 1;
     for (const k of [a, b]) normal.setXYZ(k, v[0] / l, v[1] / l, v[2] / l);
   }
-  return g;
 }
 
 /** Roughness per vertex, so crust has shiny and matt patches without a texture. */
@@ -138,25 +143,17 @@ function roughByVertex(material) {
   return material;
 }
 
-/** Light passes through pastry, so its shadows turn deep orange. Plain shading would turn them olive. */
-function warmShadows(material, strength) {
-  const before = material.onBeforeCompile;
-  material.onBeforeCompile = (shader) => {
-    before(shader);
-    shader.fragmentShader = shader.fragmentShader.replace('#include <aomap_fragment>', `#include <aomap_fragment>
-      vec3 doughLight = reflectedLight.directDiffuse + reflectedLight.indirectDiffuse;
-      vec3 doughHue = diffuseColor.rgb / max(max(diffuseColor.r, diffuseColor.g), 0.001);
-      float doughLit = dot(doughLight, vec3(0.2126, 0.7152, 0.0722)) / max(dot(diffuseColor.rgb, vec3(0.2126, 0.7152, 0.0722)), 0.001);
-      float doughDeep = 1.0 - smoothstep(0.05, 0.75, doughLit);
-      vec3 doughWarm = mix(vec3(1.0), pow(doughHue, vec3(0.9)) * vec3(1.35, 1.0, 0.8), doughDeep * ${strength.toFixed(2)});
-      reflectedLight.directDiffuse *= doughWarm;
-      reflectedLight.indirectDiffuse *= doughWarm;`);
-  };
-  return material;
-}
-
 /** The pastry isn't a perfect circle. The glaze follows the same outline. */
 const wobble = (a) => 0.022 * around(a, 0, 0.9, 1, 12);
+
+/** The pastry's outline at height y (0 to 1), before any layers or flakes. */
+function outline(a, y) {
+  const round = 0.11 * Math.pow(1 - smooth(0, 0.16, y), 2) + 0.07 * Math.pow(smooth(0.86, 1, y), 2);
+  const belly = 0.05 * Math.sin(Math.PI * Math.pow(y, 0.8));
+  return 0.965 + belly + wobble(a) - round - 0.035 * smooth(0.8, 0.9, y); // tucked in where the glaze sits on it
+}
+/** How far the crust's detail stands out from that outline. */
+const relief = (out, y) => 0.05 * out * (1 - 0.5 * smooth(0.8, 0.9, y));
 
 export function dough(detail = 1, warmth = 1) {
   const g = grid(Math.round(2800 * detail), Math.round(900 * detail), (a, v, c) => {
@@ -164,11 +161,7 @@ export function dough(detail = 1, warmth = 1) {
     const y = clamp(v / 0.92);
     const inward = clamp((v - 0.92) / 0.08);
     const s = side(a, y);
-    const round = 0.11 * Math.pow(1 - smooth(0, 0.16, y), 2) + 0.07 * Math.pow(smooth(0.86, 1, y), 2);
-    const belly = 0.05 * Math.sin(Math.PI * Math.pow(y, 0.8));
-    // Tucked in where the glaze sits on it.
-    const under = smooth(0.8, 0.9, y);
-    const r = (0.965 + belly + wobble(a) - round - 0.035 * under + 0.05 * s.out * (1 - 0.5 * under)) * (1 - inward);
+    const r = (outline(a, y) + relief(s.out, y)) * (1 - inward);
     crust(s.shade, c).lerp(CREASE, 0.54 * s.crease);
     return { at: [Math.cos(a) * r, y * HEIGHT, Math.sin(a) * r], rough: 0.7 - 0.45 * s.shine };
   });
@@ -185,9 +178,10 @@ export const BALLS = [0, 1, 2, 3, 4].map((i) => {
   return [Math.cos(a) * r, Math.sin(a) * r];
 });
 
-export function glaze(detail = 1, balls = BALLS) {
-  const THICK = 0.1;
-  const g = grid(Math.round(1400 * detail), Math.round(600 * detail), (a, v, c) => {
+const THICK = 0.1;
+function glazeSurface(cols, rows, balls, spread = (v) => v) {
+  const g = grid(cols, rows, (a, t0, c) => {
+    const v = spread(t0);
     const drop = 0.17 + 0.05 * around(a, 0, 1.6, 1, 21) + 0.06 * around(a, 0, 4.2, 1, 22) + 0.025 * around(a, 0, 10, 1, 23);
     const lip = 0.995 + wobble(a) + 0.008 * around(a, 0, 3, 1, 24);
     // Along the profile: flat top, one round shoulder that drapes down by `drop`, then a thick roll tucked back under.
@@ -226,6 +220,12 @@ export function glaze(detail = 1, balls = BALLS) {
   });
   g.index.array.reverse();
   g.computeVertexNormals();
+  joinSeam(g, cols, rows);
+  return g;
+}
+
+export function glaze(detail = 1, balls = BALLS) {
+  const g = glazeSurface(Math.round(1400 * detail), Math.round(600 * detail), balls);
   return new Mesh(g, roughByVertex(new MeshPhysicalMaterial({ vertexColors: true, clearcoat: 1, clearcoatRoughness: 0.07, specularIntensity: 0.8 })));
 }
 
@@ -271,4 +271,65 @@ export function cronut(detail = 1, warmth = 1) {
     o.castShadow = o.receiveShadow = true;
   });
   return group;
+}
+
+// ---- Light version for live scenes: smooth shapes, with the crust's detail baked into two maps ----
+
+/** Crust detail over half a turn. The map is used twice round the pastry, since both halves are never seen at once. */
+export function crustTexel(u, y, c) {
+  const a = u * Math.PI;
+  // The last part fades into the half-turn before it, so the ends meet.
+  const w = smooth(0.82, 1, u);
+  const s = side(a, y);
+  if (w > 0) {
+    const t = side(a - Math.PI, y);
+    for (const k in s) s[k] += (t[k] - s[k]) * w;
+  }
+  // Slightly deeper at the top and base than the film model, to match the photo at small sizes.
+  const shade = s.shade - 0.07 * smooth(0.6, 0.78, y) - 0.06 * (1 - smooth(0.08, 0.3, y));
+  crust(clamp(shade, 0.02, 0.97), c).lerp(CREASE, 0.54 * s.crease);
+  return { height: relief(s.out, y), rough: 0.7 - 0.45 * s.shine };
+}
+
+/** Geometries only, named for the .glb. `at` lists where a repeated shape goes. Their materials are in src/js/three/materials.js. */
+export function lightCronut() {
+  const DOUGH = [120, 18];
+  const side = grid(...DOUGH, (a, v, c) => {
+    const y = v * 0.94;
+    // Broad bumps are in the shape, so the outline isn't a clean curve. The flakes are in the maps.
+    const r = outline(a, y) + 0.012 + 0.03 * around(a, y, 5, 9, 6) + 0.02 * around(a, y, 14, 12, 7);
+    // Soft shade where the glaze overhangs and where the base meets the table.
+    c.setScalar(1 - 0.5 * smooth(0.76, 0.9, y) - 0.3 * (1 - smooth(0, 0.07, y)));
+    return { at: [Math.cos(a) * r, y * HEIGHT, Math.sin(a) * r] };
+  });
+  const uv = new Float32Array((DOUGH[0] + 1) * (DOUGH[1] + 1) * 2);
+  for (let r = 0, k = 0; r <= DOUGH[1]; r++) for (let i = 0; i <= DOUGH[0]; i++) uv.set([i / DOUGH[0], (r / DOUGH[1]) * 0.94], 2 * k++);
+  side.setAttribute('uv', new BufferAttribute(uv, 2));
+
+  // Few rows over the flat middle, most of them on the shoulder and the rolled edge.
+  const top = glazeSurface(88, 25, [], (v) => (v < 0.27 ? (v / 0.27) * 0.5 : 0.5 + ((v - 0.27) / 0.73) * 0.5));
+
+  const sphere = new IcosahedronGeometry(BALL_RADIUS, 7);
+  sphere.deleteAttribute('uv');
+  const ball = mergeVertices(sphere);
+
+  // The raised ring of glaze round a ball: a short profile, from the ball outwards.
+  const profile = [[-0.012, -0.03], [0.008, 0.006], [0.016, 0.024], [0.028, 0.031], [0.042, 0.024], [0.056, 0.011], [0.07, 0.003], [0.085, -0.004]];
+  const ring = grid(32, profile.length - 1, (a, v) => {
+    const [d, h] = profile[Math.round(v * (profile.length - 1))];
+    return { at: [Math.cos(a) * (CONTACT + d), h, Math.sin(a) * (CONTACT + d)] };
+  });
+  ring.index.array.reverse();
+  ring.computeVertexNormals();
+  joinSeam(ring, 32, profile.length - 1);
+
+  for (const g of [side, top, ring]) g.deleteAttribute('rough');
+  for (const g of [top, ring]) g.deleteAttribute('color');
+  const spots = BALLS.map(([x, z]) => [x, HEIGHT + 0.05 + 0.016 * noise(x * 2.1, 3, z * 2.1) - 0.03 * (1 - smooth(0, 0.6, Math.hypot(x, z))), z]);
+  return {
+    dough: { geometry: side },
+    glaze: { geometry: top },
+    ball: { geometry: ball, at: spots.map(([x, y, z]) => [x, y + BALL_RADIUS * SIT, z]) },
+    ring: { geometry: ring, at: spots },
+  };
 }

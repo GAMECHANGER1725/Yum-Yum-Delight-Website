@@ -3,7 +3,7 @@ import {
   ACESFilmicToneMapping, BackSide, BoxGeometry, Color, DirectionalLight, Mesh, MeshBasicMaterial, NeutralToneMapping, PCFShadowMap,
   PerspectiveCamera, PlaneGeometry, PMREMGenerator, Scene, ShadowMaterial, WebGLRenderer,
 } from 'three';
-import { cronut } from '../src/js/three/cronut.js';
+import { cronut } from '../src/models/cronut.js';
 
 const q = new URLSearchParams(location.search);
 const site = q.get('view') === 'site';

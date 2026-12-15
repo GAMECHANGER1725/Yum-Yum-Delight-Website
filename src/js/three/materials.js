@@ -1,0 +1,47 @@
+// Materials for the live scenes. Colours come from the G1 cronut, which was matched to the bakery's own photo.
+import { MeshPhysicalMaterial, MeshStandardMaterial, RepeatWrapping, SRGBColorSpace } from 'three';
+
+/** Light passes through pastry, so its shadows turn deep orange. Plain shading would turn them olive. */
+export function warmShadows(material, strength) {
+  const before = material.onBeforeCompile;
+  material.onBeforeCompile = (shader) => {
+    before(shader);
+    shader.fragmentShader = shader.fragmentShader.replace('#include <aomap_fragment>', `#include <aomap_fragment>
+      vec3 doughLight = reflectedLight.directDiffuse + reflectedLight.indirectDiffuse;
+      vec3 doughHue = diffuseColor.rgb / max(max(diffuseColor.r, diffuseColor.g), 0.001);
+      float doughLit = dot(doughLight, vec3(0.2126, 0.7152, 0.0722)) / max(dot(diffuseColor.rgb, vec3(0.2126, 0.7152, 0.0722)), 0.001);
+      float doughDeep = 1.0 - smoothstep(0.05, 0.75, doughLit);
+      vec3 doughWarm = mix(vec3(1.0), pow(doughHue, vec3(0.9)) * vec3(1.35, 1.0, 0.8), doughDeep * ${strength.toFixed(2)});
+      reflectedLight.directDiffuse *= doughWarm;
+      reflectedLight.indirectDiffuse *= doughWarm;`);
+  };
+  return material;
+}
+
+/** The crust's colour map, and one detail map: red and green hold the surface slope, blue the roughness. */
+export function crust(color, detail) {
+  for (const map of [color, detail]) {
+    map.wrapS = RepeatWrapping;
+    map.repeat.x = 2; // the map covers half a turn
+  }
+  color.colorSpace = SRGBColorSpace;
+  color.anisotropy = detail.anisotropy = 4;
+  const material = new MeshStandardMaterial({ vertexColors: true, map: color, normalMap: detail });
+  material.onBeforeCompile = (shader) => {
+    shader.fragmentShader = shader.fragmentShader
+      .replace('#include <roughnessmap_fragment>', '#include <roughnessmap_fragment>\nroughnessFactor = texture2D(normalMap, vNormalMapUv).b;')
+      .replace('#include <normal_fragment_maps>', `
+        vec2 slope = texture2D(normalMap, vNormalMapUv).rg * 2.0 - 1.0;
+        normal = normalize(tbn * vec3(slope, sqrt(max(0.05, 1.0 - dot(slope, slope)))));`);
+  };
+  return warmShadows(material, 0.3);
+}
+
+/** A clear coat costs a second highlight per pixel, so phones go without. */
+export const glaze = (light) => (light
+  ? new MeshStandardMaterial({ color: '#2e1106', roughness: 0.13 })
+  : new MeshPhysicalMaterial({ color: '#2e1106', roughness: 0.17, clearcoat: 1, clearcoatRoughness: 0.07, specularIntensity: 0.8 }));
+
+export const milkChocolate = (light) => (light
+  ? new MeshStandardMaterial({ color: '#82533f', roughness: 0.36 })
+  : new MeshPhysicalMaterial({ color: '#82533f', roughness: 0.4, clearcoat: 0.35, clearcoatRoughness: 0.26 }));
