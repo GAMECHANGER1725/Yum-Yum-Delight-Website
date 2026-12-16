@@ -24,6 +24,7 @@ const bar = () => {
 };
 bar();
 addEventListener('scroll', bar, { passive: true });
+addEventListener('resize', bar); // turning a tablet can hide an open menu
 menu.addEventListener('toggle', bar);
 // It fades only once the page has loaded, so a page opened part-way down starts dark.
 const fades = () => requestAnimationFrame(() => requestAnimationFrame(() => header.classList.add('fades')));
