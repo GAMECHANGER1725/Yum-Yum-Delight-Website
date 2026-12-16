@@ -29,16 +29,18 @@ if (tabs) {
   const list = tabs.querySelector('ul');
   const links = [...tabs.querySelectorAll('a')];
   let current;
-  const place = () => {
-    if (!current) return;
+  /** It slides only from one category to the next. On load and when the layout changes it goes straight there. */
+  const place = (slide) => {
+    marker.style.transition = slide ? '' : 'none';
     marker.style.transform = `translate(${current.offsetLeft}px, ${current.offsetTop + current.offsetHeight - 6}px) scaleX(${current.offsetWidth / 100})`;
   };
   const select = (link) => {
     if (!link || link === current) return;
+    const slide = !!current;
     current?.removeAttribute('aria-current');
     current = link;
     current.setAttribute('aria-current', 'true');
-    place();
+    place(slide);
     if (list.scrollWidth > list.clientWidth) list.scrollTo({ left: link.offsetLeft - 20 });
   };
   const sections = links.map((a) => document.querySelector(a.hash));
@@ -55,9 +57,12 @@ if (tabs) {
       read();
     });
   }, { passive: true });
-  addEventListener('resize', place);
-  document.fonts.ready.then(place);
   read();
+  addEventListener('resize', () => {
+    read();
+    place(false);
+  });
+  document.fonts.ready.then(() => place(false));
 }
 
 // Pointing at a price row lifts that product's photo.
