@@ -27,9 +27,6 @@ function room() {
   return scene;
 }
 
-/** Lets the browser handle taps and scrolling between the heavy steps of starting up. */
-const pause = () => new Promise((done) => setTimeout(done));
-
 function free(scene) {
   scene.traverse((o) => {
     o.geometry?.dispose();
@@ -53,14 +50,15 @@ export function contactShadow(radius) {
 }
 
 /**
- * A scene's module exports a function that gets { scene, light, request } and returns:
+ * A scene's module exports a function that gets { scene, light, request, pause } and returns the following.
+ * (Await pause() before any heavy step: see calm() in stage.js.)
  *   fit      { width, height, target: [x, y, z], up: degrees, fov }: what must stay in the picture. Can be a function of
  *            the canvas's width / height and the scroll progress
  *   pastry   the scale of its largest pastry, for the size limit (1 if left out, 0 if it has none)
  *   pose(p)  for scroll scenes, a pure function of progress from 0 to 1
  *   update(seconds)  for everything else. Return true while something is still moving
  */
-export async function mount({ el, view, canvas, gl, build, query, light, fail, progress, from }) {
+export async function mount({ el, view, canvas, gl, build, pause, query, light, fail, progress, from }) {
   await pause();
   const renderer = new WebGLRenderer({ canvas, context: gl });
   renderer.debug.onShaderError = () => fail('a shader did not compile');
@@ -160,7 +158,9 @@ export async function mount({ el, view, canvas, gl, build, query, light, fail, p
   };
 
   const listeners = new AbortController();
+  let first = true;
   const resized = new ResizeObserver(() => {
+    if (first) return void (first = false); // it always reports once at the start, when the canvas already fits
     size();
     draw(); // at once: resizing clears the canvas
   });
@@ -186,21 +186,33 @@ export async function mount({ el, view, canvas, gl, build, query, light, fail, p
   };
 
   try {
-    set = await build({ el, scene, light, request, query, signal: listeners.signal });
+    set = await build({ el, scene, light, request, pause, query, signal: listeners.signal });
+    await pause();
+    await renderer.compileAsync(scene, camera);
+    const textures = new Set();
+    scene.traverse((o) => {
+      for (const value of Object.values(o.material ?? {})) if (value?.isTexture) textures.add(value);
+    });
+    for (const texture of textures) { // otherwise the first draw does them all at once
+      await pause();
+      renderer.initTexture(texture);
+    }
     await pause();
     // Starts in the still's state, then eases to where the page is scrolled to.
     if (progress) set.pose((shown = wanted = from()));
     size();
-    await renderer.compileAsync(scene, camera);
-    await pause();
     draw();
   } catch (error) {
     dispose();
     throw error;
   }
   resized.observe(view);
-  seen.observe(el);
-  addEventListener('scroll', scrolled, { passive: true, signal: listeners.signal });
+  // Holds its pose while it fades in over the still (300 ms, in main.css), or both would show at once, in different states.
+  setTimeout(() => {
+    if (disposed) return;
+    seen.observe(el);
+    addEventListener('scroll', scrolled, { passive: true, signal: listeners.signal });
+  }, 300);
   document.addEventListener('visibilitychange', request, { signal: listeners.signal });
   return { renderer, draw, dispose };
 }

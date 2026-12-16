@@ -4,6 +4,19 @@ const query = new URLSearchParams(location.search);
 const reduced = matchMedia('(prefers-reduced-motion: reduce)');
 const small = matchMedia('(max-width: 47.99rem), (pointer: coarse)');
 
+let scrolledAt = -Infinity;
+addEventListener('scroll', () => { scrolledAt = performance.now(); }, { passive: true });
+
+/** Gives each heavy step of starting up a frame of its own. Until the stage is on screen, it also waits for a break in the scrolling. */
+const calm = (el) => new Promise((done) => {
+  const check = () => requestAnimationFrame(() => setTimeout(() => {
+    const { top, bottom } = el.getBoundingClientRect();
+    if (performance.now() - scrolledAt > 120 || (top < innerHeight && bottom > 0)) done();
+    else check();
+  }));
+  check();
+});
+
 /** A WebGL2 context on a real graphics chip, or null. Software drawing is too slow to be worth it. */
 function context(canvas) {
   const gl = canvas.getContext('webgl2', { alpha: true, antialias: true, powerPreference: 'default', failIfMajorPerformanceCaveat: true });
@@ -25,10 +38,12 @@ export function stage(el, scene, { waitForTouch = false, progress } = {}) {
   const forced = query.has('p') ? Math.min(1, Math.max(0, Number(query.get('p')) || 0)) : null;
   const at = () => forced ?? Math.min(1, Math.max(0, progress()));
   const stills = [...view.querySelectorAll('img[data-at]')];
+  let show = () => {};
   if (progress && stills.length) {
     let queued = false;
-    const show = () => {
+    show = () => {
       queued = false;
+      if (el.classList.contains('is-live')) return;
       const p = at();
       const next = stills.find((s) => s.dataset.at >= p) ?? stills.at(-1); // the picture the scene is on its way to
       stills.forEach((s) => s.classList.toggle('is-shown', s === next));
@@ -50,6 +65,7 @@ export function stage(el, scene, { waitForTouch = false, progress } = {}) {
     attempt++;
     near?.disconnect();
     el.classList.remove('is-live');
+    show();
     live?.dispose();
     canvas?.remove();
     live = canvas = undefined;
@@ -58,6 +74,9 @@ export function stage(el, scene, { waitForTouch = false, progress } = {}) {
 
   const start = async () => {
     const mine = ++attempt;
+    const pause = () => calm(el);
+    await pause();
+    if (mine !== attempt) return;
     const fail = (error) => {
       if (mine !== attempt) return;
       console.warn('3D is off, showing the still:', error?.message ?? error);
@@ -72,7 +91,7 @@ export function stage(el, scene, { waitForTouch = false, progress } = {}) {
     try {
       const [{ mount }, { default: build }] = await Promise.all([import('./three/live.js'), scene()]);
       if (mine !== attempt) return;
-      const started = await mount({ el, view, canvas, gl, build, query, light: small.matches, fail, progress: progress && at, from: () => forced ?? Number(view.querySelector('img.is-shown')?.dataset.at ?? 0) });
+      const started = await mount({ el, view, canvas, gl, build, pause, query, light: small.matches, fail, progress: progress && at, from: () => forced ?? Number(view.querySelector('img.is-shown')?.dataset.at ?? 0) });
       if (mine !== attempt) return started.dispose();
       live = started;
       el.classList.add('is-live');
