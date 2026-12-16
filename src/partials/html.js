@@ -21,12 +21,12 @@ export function photo(product, { sizes, detail = '', eager = false }) {
   return `<picture><source type="image/avif" srcset="${set(avif)}" sizes="${sizes}"><img src="${webp[2][1]}" srcset="${set(webp)}" sizes="${sizes}" width="1280" height="1280" alt="${esc(product + (detail && ` ${detail}`))}" ${load}></picture>`;
 }
 
-/** A product cut out of its white background, for dark sections. The picture's box is exactly the pastry's outline. */
-export function cutout(product) {
-  const { avif, webp, width, height } = images().cutouts[photoOf[product]];
+/** The hero croissant with its shadow. The file is bigger than the pastry on every side: see .hero-product in main.css. */
+export function heroPicture() {
+  const { avif, webp, width, height } = images().hero;
   const set = (list) => list.map(([w, src]) => `${src} ${w}w`).join(', ');
-  const sizes = '(orientation: landscape) 43vw, (width >= 40rem) 78vw, 84vw';
-  return `<picture><source type="image/avif" srcset="${set(avif)}" sizes="${sizes}"><img src="${webp[1][1]}" srcset="${set(webp)}" sizes="${sizes}" width="${width}" height="${height}" alt="${esc(product)}" fetchpriority="high"></picture>`;
+  const sizes = '(width >= 40rem) and (orientation: landscape) min(63vw, 53rem), (width >= 40rem) min(77vw, 60vh), min(90vw, 53vh)';
+  return `<picture><source type="image/avif" srcset="${set(avif)}" sizes="${sizes}"><img src="${webp[1][1]}" srcset="${set(webp)}" sizes="${sizes}" width="${width}" height="${height}" alt="Plain Croissant" fetchpriority="high"></picture>`;
 }
 
 export function logo(name, alt) {

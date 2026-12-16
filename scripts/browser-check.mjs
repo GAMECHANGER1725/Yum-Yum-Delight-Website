@@ -68,46 +68,53 @@ async function hero({ page, fail }) {
     const img = document.querySelector('.hero-product img');
     if (!img) return null;
     await img.decode();
+    const pastry = img.parentElement.parentElement.getBoundingClientRect();
     const box = img.getBoundingClientRect();
-    const scale = Math.min(box.width / img.naturalWidth, box.height / img.naturalHeight);
-    const [w, h] = [img.naturalWidth * scale, img.naturalHeight * scale];
-    const [x, y] = getComputedStyle(img).objectPosition.split(' ').map((v) => parseFloat(v) / 100);
-    const left = box.left + (box.width - w) * x;
-    const top = box.top + (box.height - h) * y;
+    // The picture holds a soft shadow too, which may run behind the text. Only the pastry itself is solid.
+    const canvas = document.createElement('canvas');
+    [canvas.width, canvas.height] = [Math.round(box.width), Math.round(box.height)];
+    const ink = canvas.getContext('2d');
+    ink.drawImage(img, 0, 0, canvas.width, canvas.height);
+    const solid = (left, top, right, bottom) => {
+      const [x0, y0] = [Math.max(0, Math.floor(left - box.left)), Math.max(0, Math.floor(top - box.top))];
+      const [x1, y1] = [Math.min(canvas.width, Math.ceil(right - box.left)), Math.min(canvas.height, Math.ceil(bottom - box.top))];
+      return x1 > x0 && y1 > y0 && ink.getImageData(x0, y0, x1 - x0, y1 - y0).data.some((v, i) => i % 4 === 3 && v > 245);
+    };
     const range = document.createRange();
-    const text = [...document.querySelectorAll('.hero h1, .hero p, .hero .actions > *, .hero-prices a')].flatMap((el) => {
+    const rects = (el) => {
       range.selectNodeContents(el);
       return [...range.getClientRects()];
-    });
-    // The headline may sit in the empty corner of the picture, so this looks at the pastry itself, not the picture's box.
-    const canvas = document.createElement('canvas');
-    [canvas.width, canvas.height] = [Math.ceil(w), Math.ceil(h)];
-    const ink = canvas.getContext('2d');
-    ink.drawImage(img, 0, 0, w, h);
-    const touches = (t, by) => {
-      const [x0, y0] = [Math.max(0, t.left - left - by), Math.max(0, t.top - top - by)];
-      const [x1, y1] = [Math.min(w, t.right - left + by), Math.min(h, t.bottom - top + by)];
-      return x1 - x0 >= 1 && y1 - y0 >= 1 && ink.getImageData(x0, y0, x1 - x0, y1 - y0).data.some((v, i) => i % 4 === 3 && v > 40);
     };
+    const text = [...document.querySelectorAll('.hero h1, .hero p, .hero .actions > *, .hero-prices a')].flatMap(rects);
     const bottom = (selector) => document.querySelector(selector).getBoundingClientRect().bottom;
     const upright = innerWidth < 640 && innerHeight > innerWidth;
+    const { left, top, right, width, height } = pastry;
     return {
-      fit: getComputedStyle(img).objectFit,
+      stretched: Math.abs(box.width / box.height / (img.naturalWidth / img.naturalHeight) - 1) > 0.01,
+      // Solid right up to each side of its box, and nowhere past it.
+      fills: [[left, top, left + 4, top + height], [left, top, right, top + 4], [right - 4, top, right, top + height], [left, pastry.bottom - 4, right, pastry.bottom]].every((r) => solid(...r))
+        && ![[box.left, box.top, left - 3, box.bottom], [box.left, box.top, box.right, top - 3], [right + 3, box.top, box.right, box.bottom], [box.left, pastry.bottom + 3, box.right, box.bottom]].some((r) => solid(...r)),
+      width,
+      lines: new Set(rects(document.querySelector('.hero h1')).map((r) => Math.round(r.top))).size,
       clear: {
         'the left edge of the screen': left,
-        'the right edge of the screen': innerWidth - left - w,
+        'the right edge of the screen': innerWidth - right,
         'the header': top - bottom('.site-header'),
-        'the end of the dark section': bottom('.hero') - top - h,
-        'the text': text.some((t) => touches(t, 12)) ? 0 : 12,
+        'the end of the dark section': bottom('.hero') - pastry.bottom,
+        'the text': text.some((t) => solid(t.left - 12, t.top - 12, t.right + 12, t.bottom + 12)) ? 0 : 12,
       },
       below: {
-        'the croissant': top + h - innerHeight,
+        'the croissant': pastry.bottom - innerHeight,
         ...(innerHeight >= (upright ? 640 : 560) && { 'the button': bottom('.hero .btn') - innerHeight }),
         ...(innerWidth >= 1190 && innerHeight >= 596 && { 'the prices': bottom('.hero-prices') - innerHeight }),
       },
     };
   });
-  if (!found || found.fit !== 'contain') return fail('hero: the croissant picture is missing or can be cropped');
+  if (!found) return fail('hero: the croissant picture is missing');
+  if (found.stretched) fail('hero: the croissant is stretched');
+  if (!found.fills) fail('hero: the croissant doesn\'t match its box in main.css, so the other hero checks are off');
+  if (found.width > 690) fail(`hero: the croissant is ${Math.round(found.width)}px wide, more than was agreed (690)`);
+  if (found.lines !== 3) fail(`hero: the headline has ${found.lines} lines, not 3`);
   for (const [what, gap] of Object.entries(found.clear)) if (gap < 12) fail(`hero: the croissant is less than 12px from ${what}`);
   for (const [what, over] of Object.entries(found.below)) if (over > 0) fail(`hero: ${what}: ${Math.round(over)}px below the first screen`);
 }

@@ -229,15 +229,47 @@
   }
 
   /* Home */
-  /* The whole croissant shows at every size: it fits inside its own box, which is limited by the window's height as well as its width. */
-  .hero { --type: var(--text-display); }
-  .hero .display { font-size: var(--type); }
-  .hero-grid { display: grid; grid-template-columns: minmax(0, 1fr); padding-block: 1.25rem 2.5rem; }
-  .hero-text { display: grid; gap: 1.5rem; justify-items: start; }
-  .hero-product { position: relative; height: min(25svh, 17rem); margin-bottom: 1.5rem; }
-  .hero-product img { position: absolute; inset: 0; width: 100%; height: 100%; object-fit: contain; }
-  @media (width < 22.5rem) { .hero { --type: 13.5vw; } } /* keeps the headline to three lines */
-  @media (width < 22.5rem) or (height < 40rem) { .hero-product { height: 19svh; } } /* keeps the button in view */
+  /* A dark stone counter, lit from the upper right. --w is the croissant's width; the light is placed and sized from it, so it stays behind the pastry. */
+  .hero {
+    --type: var(--text-display);
+    --w: min(72vw, 42.5svh);
+    --light: calc(1.11 * var(--w)) calc(0.89 * var(--w)) at 52% calc(1.75rem + 0.4 * var(--w));
+    overflow: clip;
+    background: var(--color-midnight);
+  }
+  .hero::before { opacity: 0.04; }
+  .hero::after {
+    content: "";
+    position: absolute;
+    inset: 0;
+    z-index: -2; /* under the grain */
+    pointer-events: none;
+    background:
+      radial-gradient(var(--light), transparent 70%, var(--color-midnight)), /* the stone shows only where the light falls */
+      url("../assets/stone.avif") 0 0 / 35rem,
+      radial-gradient(var(--light), rgb(172 108 54 / 0.7), rgb(126 74 32 / 0.56) 30%, rgb(80 45 14 / 0.4) 60%, rgb(50 29 10 / 0.16) 82%, transparent),
+      var(--color-midnight);
+    background-blend-mode: normal, soft-light, normal, normal;
+  }
+  @media (prefers-reduced-motion: no-preference) {
+    .hero::after { animation: warm-up 1.6s ease-out; }
+  }
+  .hero .display { font-size: var(--type); font-weight: 700; line-height: 1.04; letter-spacing: -0.035em; }
+  .hero .lead { font-size: 1.0625rem; line-height: 1.5; text-wrap: pretty; }
+  .hero .lead .block { color: var(--color-cream); }
+  .hero-grid { display: grid; grid-template-columns: minmax(0, 1fr); padding-block: 1.75rem 2.25rem; }
+  .hero-text { display: grid; gap: 1rem; justify-items: start; }
+  .hero-text .actions { margin-top: 0.5rem; }
+  /* The box is the pastry itself, whole at every size. The picture is larger, because it holds the shadow. */
+  .hero-product { position: relative; width: var(--w); aspect-ratio: 2628 / 1699; justify-self: center; margin-bottom: 1.5rem; }
+  .hero-product img { position: absolute; left: -12%; top: -20%; width: 124%; height: 140%; max-width: none; }
+  @media (width < 40rem) and (height < 40rem) { .hero { --w: min(60vw, 30svh); } } /* keeps the button in view */
+  @media (width < 22.5rem) {
+    .hero { --type: 13.5vw; --w: min(60vw, 26svh); } /* three lines, and the button in view */
+    .hero-grid { padding-top: 1.25rem; }
+    .hero-product { margin-bottom: 1.25rem; }
+    .hero .lead { font-size: 1rem; line-height: 1.45; }
+  }
   .hero-prices { margin-top: 2rem; }
   .hero-prices a { display: flex; justify-content: space-between; align-items: baseline; gap: 1rem; min-height: 3rem; padding-block: 0.75rem; border-top: 1px solid var(--line); line-height: 1.3; }
   .hero-prices a > :last-child { white-space: nowrap; color: var(--color-cream-muted); }
@@ -246,21 +278,32 @@
   @media (hover: hover) { .hero-prices a:hover > :first-child { text-decoration: underline; text-underline-offset: 0.25em; } }
   /* Upright tablets and split screens: the headline tucks into the empty corner under the pastry's slope. */
   @media (width >= 40rem) and (orientation: portrait) {
-    .hero-product { --tall: min(36svh, 26rem, 48vw); height: var(--tall); margin-block: 0.75rem calc(var(--tall) * -0.16); }
-    .hero-product img { object-position: right; }
+    .hero { --w: min(62vw, 48svh); --light: calc(1.11 * var(--w)) calc(0.89 * var(--w)) at calc(100% - var(--gutter) - 0.4 * var(--w)) calc(2.5rem + 0.3 * var(--w)); }
+    .hero-grid { padding-block: 2.5rem 3rem; }
+    .hero-product { justify-self: end; margin-bottom: calc(var(--w) * -0.1); }
+    .hero-text { gap: 1.25rem; }
+    .hero .lead { font-size: 1.25rem; }
   }
-  /* Beside the headline on landscape screens of any size. */
+  /* Beside the headline on landscape screens of any size. Past the site's own width nothing grows. */
   @media (width >= 40rem) and (orientation: landscape) {
     /* On short windows the headline shrinks, so the button and prices stay in the first screen. */
-    .hero { --type: min(var(--text-display), 11svh); }
-    .hero-grid { grid-template-columns: max(6.5 * var(--type), min(31rem, 50vw)) minmax(0, 1fr); column-gap: clamp(2rem, 4vw, 4rem); min-height: min(calc(100svh - var(--header-h)), 54rem); align-content: space-between; padding-block: clamp(1.25rem, 12svh - 3.5rem, 5rem) clamp(0.75rem, 4svh, 2.5rem); }
-    .hero-text { gap: clamp(1rem, 3.2svh, 1.75rem); }
-    /* On wide screens it grows a little way into the margin. On phones held sideways the text is taller than the window, so its own height is limited. */
-    .hero-product { grid-area: 1 / 2 / span 2 / auto; justify-self: center; width: min(100% + var(--spare), 43vw); height: auto; max-height: calc(100svh - var(--header-h) - 2.5rem); margin: 0 calc(-1 * var(--spare)) 0 0; --spare: max(0px, (100vw - var(--container) - 2 * var(--gutter)) / 4); }
-    .hero-product img { object-position: 50% 44%; }
-    .hero-prices { display: flex; gap: 3rem; margin-top: clamp(0.75rem, 4svh, 2.5rem); }
+    .hero { --type: min(5.1vw, 10svh, 5rem); --light: min(50vw, 46rem) 92% at calc(50% + 0.69 * min(50vw - var(--gutter), var(--container) / 2)) 34%; }
+    .hero-grid { grid-template-columns: minmax(0, max(41%, min(27rem, 46vw))) minmax(0, 1fr); column-gap: clamp(2rem, 4vw, 3rem); min-height: min(calc(100svh - var(--header-h)), 54rem); align-content: center; padding-block: clamp(2.5rem, 7.5svh, 5.5rem) clamp(1.75rem, 5svh, 3.5rem); }
+    .hero-text { gap: clamp(1rem, 2.8svh, 1.75rem); }
+    .hero-text .actions { margin-top: 0.25rem; }
+    .hero .lead { max-width: 37ch; font-size: clamp(1.0625rem, 1.35vw, 1.25rem); }
+    .hero-product { grid-area: 1 / 2 / span 2 / auto; justify-self: end; align-self: center; width: min(100%, (100svh - var(--header-h) - 3.5rem) * 1.546); margin: 0; }
+    .hero-prices { display: flex; gap: clamp(1.25rem, 3.7vw, 2.75rem); margin-top: clamp(1.25rem, 5svh, 3.5rem); white-space: nowrap; }
     .hero-prices a { display: grid; gap: 0.125rem; border: 0; padding: 0.25rem 0; }
-    .hero-prices .price { font-size: 1.75rem; }
+    .hero-prices .price { font-size: 1.5rem; }
+  }
+  /* Phones held sideways: less space and smaller text, so the button is in the first screen, and the croissant stays at the top. */
+  @media (width >= 40rem) and (orientation: landscape) and (height < 32rem) {
+    .hero-grid { grid-template-columns: minmax(0, 1fr) minmax(0, 0.9fr); column-gap: 1.5rem; padding-top: 1rem; }
+    .hero-text { gap: 0.625rem; }
+    .hero-text .actions { margin-top: 0; }
+    .hero .lead { font-size: 1rem; line-height: 1.4; }
+    .hero-product { align-self: start; }
   }
 
   /* The home shelves get smaller down the page. From 48rem up, all three rows end at the same edges. */
@@ -547,6 +590,8 @@
   .site-footer div > p { margin-top: 1rem; color: var(--color-cream-muted); }
   .legal { margin-top: 4rem; max-width: calc(var(--container) + 2 * var(--gutter)); font-size: var(--text-small); color: var(--color-cream-muted); }
 }
+
+@keyframes warm-up { from { opacity: 0.35; } }
 
 /* Moving between pages is a short fade where the browser supports it, and a normal load where it doesn't. */
 @media (prefers-reduced-motion: no-preference) {

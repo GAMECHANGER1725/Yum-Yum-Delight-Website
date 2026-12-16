@@ -46,7 +46,7 @@ mkdirSync(IMG, { recursive: true });
 mkdirSync(BRAND, { recursive: true });
 mkdirSync(join(ROOT, '.cache'), { recursive: true });
 
-const manifest = { photos: {}, logos: {}, cutouts: {} };
+const manifest = { photos: {}, logos: {} };
 const keep = new Set();
 const hash = (...parts) => parts.reduce((h, p) => h.update(p), createHash('sha256')).digest('hex').slice(0, 8);
 
@@ -80,58 +80,23 @@ for (const file of new Set(Object.values(files))) {
   }
 }
 
-// The hero product, cut out of its background: grey pixels joined to the photo's edge, shadow included, become transparent.
-// This suits a golden pastry. A dark glaze has grey sheen of its own and would lose it.
-const CUTOUTS = ['Plain Croissant.png'];
-const CUT_SIZE = 1200;
-const CUT_TURN = -14; // degrees. The photo's straight right edge stops showing, and the pastry lies flatter, which suits short windows
-async function cutOut(source) {
-  const { data } = await sharp(source).removeAlpha().resize(CUT_SIZE).raw().toBuffer({ resolveWithObject: true });
-  const n = CUT_SIZE;
-  const pale = (i) => {
-    const [r, g, b] = [data[i * 3], data[i * 3 + 1], data[i * 3 + 2]];
-    return Math.min(r, g, b) > 40 && Math.max(r, g, b) - Math.min(r, g, b) < 60;
-  };
-  const mask = Buffer.alloc(n * n, 255);
-  const queue = [];
-  const visit = (i) => {
-    if (mask[i] && pale(i)) {
-      mask[i] = 0;
-      queue.push(i);
-    }
-  };
-  for (let i = 0; i < n; i++) [i, (n - 1) * n + i, i * n, i * n + n - 1].forEach(visit);
-  while (queue.length) {
-    const i = queue.pop();
-    const x = i % n;
-    if (x > 0) visit(i - 1);
-    if (x < n - 1) visit(i + 1);
-    if (i >= n) visit(i - n);
-    if (i < n * (n - 1)) visit(i + n);
-  }
-  // Pull the edge in so no white fringe shows on dark. The multiplier must still reach 255 inside, or the whole pastry goes see-through.
-  const alpha = await sharp(mask, { raw: { width: n, height: n, channels: 1 } }).blur(5).linear(5, -1010).toColourspace('b-w').raw().toBuffer();
-  const cut = await sharp(data, { raw: { width: n, height: n, channels: 3 } }).joinChannel(alpha, { raw: { width: n, height: n, channels: 1 } }).png().toBuffer();
-  const turned = await sharp(cut).rotate(CUT_TURN, { background: '#0000' }).png().toBuffer();
-  return sharp(turned).trim({ threshold: 1 }).png().toBuffer(); // the picture ends where the pastry does
-}
-for (const file of CUTOUTS) {
-  const source = readFileSync(join(PHOTOS, file));
-  const id = `${slug(basename(file, '.png'))}-cut-${hash(source, cutOut.toString(), String(CUT_TURN))}`;
-  const photo = (manifest.cutouts[file] = { avif: [], webp: [] });
-  let cut;
+// The hero croissant, cut out of its photo by hand with its own shadow, and toned slightly calmer.
+const HERO = join(ROOT, 'brand_assets/hero/plain-croissant-counter.png');
+const HERO_WIDTHS = [480, 800, 1200, 1700];
+{
+  const source = readFileSync(HERO);
+  const id = `plain-croissant-hero-${hash(source, JSON.stringify(FORMATS))}`;
+  const { width, height } = await sharp(source).metadata();
+  manifest.hero = { avif: [], webp: [], width, height };
   for (const [format, options] of Object.entries(FORMATS)) {
-    for (const width of [480, 800, 1200]) {
-      const src = await emit(`${id}-${width}.${format}`, async () => {
+    for (const size of HERO_WIDTHS) {
+      const src = await emit(`${id}-${size}.${format}`, () => {
         made++;
-        cut ??= await cutOut(source);
-        return sharp(cut).resize(width)[format](options).toBuffer();
+        return sharp(source).resize(size)[format](options).toBuffer();
       });
-      photo[format].push([width, src]);
+      manifest.hero[format].push([size, src]);
     }
   }
-  const { width, height } = await sharp(join(IMG, basename(photo.webp.at(-1)[1]))).metadata();
-  Object.assign(photo, { width, height });
 }
 
 for (const [name, logo] of Object.entries(LOGO)) {

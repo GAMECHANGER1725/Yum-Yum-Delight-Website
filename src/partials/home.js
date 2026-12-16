@@ -1,4 +1,4 @@
-import { cutout, esc, photo } from './html.js';
+import { esc, heroPicture, photo } from './html.js';
 
 // The home shelves: three large photos, four medium, then four small category tiles with the photo that stands for each.
 const LARGE = ['Plain Croissant', 'Almond Croissant', 'Chocolate Croissant'];
@@ -13,7 +13,7 @@ const idOf = (products, name) => products.find((p) => p.name === name).id;
 
 const tile = ({ href, product, name, price, sizes }) => `<li><a class="tile" href="${href}"><span class="photo">${photo(product, { sizes })}</span><span class="tile-name">${esc(name)}</span><span class="tile-price">${price}</span></a></li>`;
 
-export const heroCutout = () => cutout('Plain Croissant');
+export const heroProduct = heroPicture;
 
 export const heroPrices = (_, { products }) => `<ul class="hero-prices">${['Plain Croissant', 'Raspberry Danish', 'Lemon Tart'].map((name) => {
   const p = products.find((x) => x.name === name);
