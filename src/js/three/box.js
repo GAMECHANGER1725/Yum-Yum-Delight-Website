@@ -36,8 +36,8 @@ const SIDES = [
 const SPOTS = [[-1, -1, -9, 1], [1, -1, 6, 0.9], [-1, 0, -4, 0.94], [1, 0, 10, 1.02], [-1, 1, -11, 0.88], [1, 1, 5, 0.96]]
   .map(([x, z, turn, shade]) => ({ x: x * 1.04, z: z * 0.97 - 0.05, turn: degToRad(turn), shade }));
 
-export default async function build({ scene, light }) {
-  const { geometry, material } = await loadCroissant(light);
+export default async function build({ scene, light, pause }) {
+  const { geometry, material } = await loadCroissant(light, { pause });
   const root = new Group();
   root.scale.setScalar(SCALE);
   scene.add(root);
@@ -47,7 +47,12 @@ export default async function build({ scene, light }) {
   const face = new Float32Array(24 * 3);
   const white = new Color(1, 1, 1);
   const tint = new Color(INSIDE.r / PARCHMENT.r, INSIDE.g / PARCHMENT.g, INSIDE.b / PARCHMENT.b);
-  for (let i = 0; i < 24; i++) (cube.attributes.normal.getY(i) > 0.5 ? tint : white).toArray(face, i * 3);
+  const { normal } = cube.attributes;
+  for (let i = 0; i < 24; i++) {
+    (normal.getY(i) > 0.5 ? tint : white).toArray(face, i * 3);
+    // A panel's end at its hinge is lit like its outside. Left dark, it shows as a dotted line along the lid's front edge as it closes.
+    if (normal.getX(i) < -0.5) normal.setXYZ(i, 0, -1, 0);
+  }
   cube.setAttribute('color', new BufferAttribute(face, 3));
   const card = new InstancedMesh(cube, new MeshStandardMaterial({ vertexColors: true, roughness: 0.9 }), 20);
   for (let i = 0; i < 20; i++) card.setColorAt(i, i < 9 ? PARCHMENT : i < 12 ? GOLD : CREASE);
@@ -68,6 +73,14 @@ export default async function build({ scene, light }) {
   scene.add(fill);
   const ground = light && contactShadow(1);
   if (ground) root.add(ground);
+  // Phones have no shadow map, so each croissant gets its own soft dark patch on the bottom of the box.
+  const patch = light && contactShadow(1);
+  const patches = patch && new InstancedMesh(patch.geometry, patch.material, SPOTS.length);
+  if (patches) {
+    patch.geometry.attributes.color.setW(0, 0.6); // softer in the middle than the box's own, which nobody sees
+    patches.frustumCulled = false;
+    root.add(patches);
+  }
 
   const m = new Matrix4();
   const own = new Matrix4();
@@ -104,7 +117,11 @@ export default async function build({ scene, light }) {
 
     SPOTS.forEach(({ x, z, turn }, i) => {
       const t = clamp((p - 0.3 - i * 0.036) / 0.14, 0, 1);
-      pastries[i % 2].setMatrixAt(i >> 1, m.makeRotationY(turn).scale(across.setScalar(t > 0 ? 1 : 1e-4)).setPosition(x, CARD + land(t) * DROP, z));
+      const above = land(t) * DROP;
+      pastries[i % 2].setMatrixAt(i >> 1, m.makeRotationY(turn).scale(across.setScalar(t > 0 ? 1 : 1e-4)).setPosition(x, CARD + above, z));
+      if (!patches) return;
+      const near = Math.max(1e-4, part(t, 0.715, 0.76) * (1 - above / 1.5)); // opens out as the croissant lands, which hides its dark middle
+      patches.setMatrixAt(i, m.makeRotationY(turn).scale(across.set(1.08 * near, 1, 0.66 * near)).setPosition(x, CARD + 0.004, z));
     });
 
     // Tape: down one end, across the top, down the other end.
@@ -119,7 +136,7 @@ export default async function build({ scene, light }) {
     strip(11, end, top - final / 2, CARD / 3, final);
 
     card.instanceMatrix.needsUpdate = true;
-    for (const mesh of pastries) mesh.instanceMatrix.needsUpdate = true;
+    for (const mesh of [...pastries, patches]) if (mesh) mesh.instanceMatrix.needsUpdate = true;
     root.rotation.y = degToRad(lerp(-29, -23, p));
     if (ground) ground.scale.set(LENGTH * 0.72, 1, DEPTH * 0.8);
   };

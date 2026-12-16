@@ -4,9 +4,10 @@ import { lightCroissant } from '../../models/croissant.js';
 import { croissantCrust } from './materials.js';
 
 /** 2,940 triangles, for small croissants and phones. `near` has 9,800, for one shown up to about 500 px wide. */
-export async function loadCroissant(light, { near = false } = {}) {
+export async function loadCroissant(light, { near = false, pause } = {}) {
   const images = new TextureLoader();
   const [color, detail] = await Promise.all(['color', 'detail'].map((map) => images.loadAsync(`/models/croissant-${map}.avif`)));
+  await pause(); // working out the shape takes a moment, so it waits for a break in the scrolling
   return { geometry: near ? lightCroissant(70, 10) : lightCroissant(42, 5), material: croissantCrust(color, detail, light) };
 }
 
