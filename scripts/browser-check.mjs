@@ -134,6 +134,24 @@ async function fits({ page, fail }) {
   tall.forEach(fail);
 }
 
+/** The menu bar is cream at the top of the page, dark glass once scrolled and cream again at the top, always the same height. */
+async function bar({ page, fail }) {
+  const at = (top) => page.evaluate(async (to) => {
+    scrollTo({ top: to, behavior: 'instant' });
+    await new Promise((done) => setTimeout(done, 400));
+    const header = document.querySelector('.site-header');
+    const cream = Number(getComputedStyle(header, '::after').opacity);
+    const glass = getComputedStyle(header, '::before').visibility === 'visible';
+    return { y: scrollY, height: header.offsetHeight, look: cream === 1 && !glass ? 'cream' : cream === 0 && glass ? 'dark' : 'half-way' };
+  }, top);
+  const looks = [await at(0), await at(300), await at(0)];
+  for (const { y, height, look } of looks) {
+    const want = y > 40 ? 'dark' : 'cream';
+    if (look !== want) fail(`the menu bar is ${look} at ${y}px, not ${want}`);
+    if (height !== looks[0].height) fail(`the menu bar is ${height}px high at ${y}px, and ${looks[0].height}px at the top`);
+  }
+}
+
 async function stages({ page, fail }, path, live) {
   const expected = STAGES[path] ?? {};
   const found = await page.locator('[data-stage]').evaluateAll((all) => all.map((s) => s.dataset.stage));
@@ -272,6 +290,7 @@ try {
         if (path === '/') await hero(tab);
         await stages(tab, path, true);
         if (size === WIDTHS[2]) await recovery(tab, path);
+        await bar(tab);
         await tab.context.close();
       }
       const resized = await open(browser, name, path, RESIZES[0]);

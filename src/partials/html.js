@@ -29,7 +29,7 @@ export function heroPicture() {
   return `<picture><source type="image/avif" srcset="${set(avif)}" sizes="${sizes}"><img src="${webp[1][1]}" srcset="${set(webp)}" sizes="${sizes}" width="${width}" height="${height}" alt="Plain Croissant" fetchpriority="high"></picture>`;
 }
 
-export function logo(name, alt) {
+export function logo(name, alt, rest = '') {
   const { width, height, srcs } = images().logos[name];
-  return `<img src="${srcs[0]}" srcset="${srcs.map((s, i) => `${s} ${i + 1}x`).join(', ')}" width="${width}" height="${height}" alt="${esc(alt)}">`;
+  return `<img src="${srcs[0]}" srcset="${srcs.map((s, i) => `${s} ${i + 1}x`).join(', ')}" width="${width}" height="${height}" alt="${esc(alt)}"${rest}>`;
 }

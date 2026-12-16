@@ -12,8 +12,25 @@ addEventListener('click', (e) => {
   if (menu.open && (!menu.contains(e.target) || e.target.closest('a'))) menu.open = false;
 });
 
-// One gold button in view at a time: the header's turns gold once the page's own, or the form it leads to, has scrolled away.
+// The menu bar is cream at the top of the page and dark glass once it has scrolled. The gap between the two points stops it flickering.
 const header = document.querySelector('.site-header');
+const theme = document.querySelector('meta[name="theme-color"]');
+const bar = () => {
+  const dark = header.classList.contains('is-scrolled');
+  const reading = menu.open && menu.offsetHeight; // an open menu keeps its colours until it closes, or a wider window hides it
+  if (reading || dark === (dark ? scrollY >= 8 : scrollY > 40)) return;
+  header.classList.toggle('is-scrolled', !dark);
+  theme.content = dark ? '#F5F0E8' : '#2E1B0A';
+};
+bar();
+addEventListener('scroll', bar, { passive: true });
+menu.addEventListener('toggle', bar);
+// It fades only once the page has loaded, so a page opened part-way down starts dark.
+const fades = () => requestAnimationFrame(() => requestAnimationFrame(() => header.classList.add('fades')));
+if (document.readyState === 'complete') fades();
+else addEventListener('load', fades);
+
+// While the bar is cream, one gold button in view at a time: the header's turns gold once the page's own, or the form it leads to, has scrolled away.
 const goldInView = new Set();
 const goldObserver = new IntersectionObserver((entries) => {
   for (const e of entries) goldInView[e.isIntersecting ? 'add' : 'delete'](e.target);

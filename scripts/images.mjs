@@ -38,6 +38,7 @@ const CROP = {
 // Ink area of each logo. Untrimmed, a 40px-high image gives a 19.5px wordmark.
 const LOGO = {
   side: { file: 'side_logo_transparent.png', box: { left: 95, top: 199, width: 1768, height: 368 }, height: 40 },
+  'side-cream': { file: 'side_logo_transparent.png', box: { left: 95, top: 199, width: 1768, height: 368 }, height: 40, colour: '#FAF3E0' }, // for the dark menu bar only
   stacked: { file: 'reg_logo_transparent.png', box: { left: 219, top: 362, width: 1902, height: 1475 }, height: 112 },
   icon: { file: 'only_logo_transparent.png', box: { left: 360, top: 473, width: 1659, height: 1382 }, height: 24 },
 };
@@ -105,8 +106,13 @@ for (const [name, logo] of Object.entries(LOGO)) {
   const srcs = [];
   for (const scale of [1, 2, 3]) {
     srcs.push(
-      await emit(`logo-${name}-${id}-${scale}x.webp`, () =>
-        trimmed(logo).resize({ height: logo.height * scale }).webp({ lossless: true }).toBuffer()),
+      await emit(`logo-${name}-${id}-${scale}x.webp`, async () => {
+        const drawn = await trimmed(logo).resize({ height: logo.height * scale }).png().toBuffer();
+        const { width: w, height: h } = await sharp(drawn).metadata();
+        // Recoloured by filling the logo's own outline, so the artwork can't change.
+        const image = logo.colour ? sharp({ create: { width: w, height: h, channels: 4, background: logo.colour } }).composite([{ input: drawn, blend: 'dest-in' }]) : sharp(drawn);
+        return image.webp({ lossless: true }).toBuffer();
+      }),
     );
   }
   manifest.logos[name] = { width, height: logo.height, srcs };
