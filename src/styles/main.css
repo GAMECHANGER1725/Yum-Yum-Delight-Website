@@ -416,7 +416,7 @@
     .tabs ul { display: grid; gap: 0.25rem; padding: 0; overflow: visible; justify-items: start; }
     .tabs a { min-height: 2.75rem; }
     .tabs a[aria-current] { text-decoration: none; }
-    .tab-marker { display: block; position: absolute; left: 0; top: 0; width: 100px; height: 2px; background: var(--color-gold); transform-origin: left; transition: transform var(--t-hover) var(--ease-settle); }
+    .tab-marker { display: block; position: absolute; left: 0; top: 0; width: 100px; height: 2px; background: var(--color-gold); transform: scaleX(0); transform-origin: left; transition: transform var(--t-hover) var(--ease-settle); } /* no width until the script places it */
     .shelf { display: grid; grid-template-columns: repeat(4, 1fr); gap: 1.5rem 2px; margin-inline: 0; padding-inline: 0; overflow: visible; }
     .shelf li { max-width: none; }
     /* The first photo is double width where that fills the grid without dwarfing the rest. */
