@@ -64,7 +64,7 @@ Best value — artisan quality at prices competitors can't match. Not premium, n
 
 **Sizes**: Large / Medium / Small / Mini / Box (varies by product)
 
-**Price range**: $0.83 (Plain Croissant Small) → $20.80 (Gourmet Cronut Box of 6) — all GST-inclusive
+**Price range**: $0.84 (Plain Croissant Small) → $20.80 (Gourmet Cronut Box of 6) — all GST-inclusive
 
 **Hero product**: Gourmet Cronuts — highest margin, most distinctive, use prominently in website and marketing
 
