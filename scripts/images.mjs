@@ -1,0 +1,140 @@
+// Product photos, logos, icons and the social image -> public/img (hashed) and public/brand (fixed names).
+// sharp drops all metadata by default, which matters: the sources name a person.
+import { createHash } from 'node:crypto';
+import { existsSync, mkdirSync, readdirSync, readFileSync, rmSync, writeFileSync } from 'node:fs';
+import { basename, join } from 'node:path';
+import sharp from 'sharp';
+import { slug } from './lib/price-list.mjs';
+
+const ROOT = new URL('..', import.meta.url).pathname;
+const PHOTOS = join(ROOT, 'Yum_Yum_Products');
+const LOGOS = join(ROOT, 'brand_assets/logos');
+const IMG = join(ROOT, 'public/img');
+const BRAND = join(ROOT, 'public/brand');
+const PARCHMENT = '#F5F0E8';
+const SUNK = '#EEE4D6';
+
+const WIDTHS = [320, 480, 640, 960, 1280];
+const FORMATS = { avif: { quality: 52, effort: 3 }, webp: { quality: 78 } };
+
+// Background grey of the five photos not shot on white (brand-system.md section 5).
+const WHITE_POINT = {
+  'Rhubarb and Pistachio Croissant.png': 217,
+  'Glazed Cronut.png': 228,
+  'Cherry Ripe Croissant.png': 229,
+  'Red Velvet Conut.png': 231,
+  'Cookie Croissant.png': 233,
+};
+const gain = (file) => (WHITE_POINT[file] ? Math.min(1.15, 250 / WHITE_POINT[file]) : 1);
+
+// The muffins are shot smaller than everything else, so these four are cropped in: [left, top, size] in the 2380px originals.
+const CROP = {
+  'Blueberry Muffin.png': [102, 71, 2094],
+  'Chocolate Muffin.png': [126, 119, 2094],
+  'Orange Muffin.png': [74, 60, 2166],
+  'Raspberry Muffin.png': [100, 48, 2094],
+};
+
+// Ink area of each logo. Untrimmed, a 40px-high image gives a 19.5px wordmark.
+const LOGO = {
+  side: { file: 'side_logo_transparent.png', box: { left: 95, top: 199, width: 1768, height: 368 }, height: 40 },
+  'side-cream': { file: 'side_logo_transparent.png', box: { left: 95, top: 199, width: 1768, height: 368 }, height: 40, colour: '#FAF3E0' }, // for the dark menu bar only
+  stacked: { file: 'reg_logo_transparent.png', box: { left: 219, top: 362, width: 1902, height: 1475 }, height: 112 },
+  icon: { file: 'only_logo_transparent.png', box: { left: 360, top: 473, width: 1659, height: 1382 }, height: 24 },
+};
+
+mkdirSync(IMG, { recursive: true });
+mkdirSync(BRAND, { recursive: true });
+mkdirSync(join(ROOT, '.cache'), { recursive: true });
+
+const manifest = { photos: {}, logos: {} };
+const keep = new Set();
+const hash = (...parts) => parts.reduce((h, p) => h.update(p), createHash('sha256')).digest('hex').slice(0, 8);
+
+async function emit(name, make) {
+  keep.add(name);
+  const path = join(IMG, name);
+  if (!existsSync(path)) writeFileSync(path, await make());
+  return `/img/${name}`;
+}
+
+const trimmed = ({ file, box }) => sharp(join(LOGOS, file)).extract(box);
+
+let made = 0;
+const files = JSON.parse(readFileSync(join(ROOT, 'src/data/photos.json'), 'utf8'));
+for (const file of new Set(Object.values(files))) {
+  const source = readFileSync(join(PHOTOS, file));
+  const crop = CROP[file];
+  const settings = JSON.stringify([gain(file), FORMATS, crop]);
+  const id = `${slug(basename(file, '.png'))}-${hash(source, settings)}`;
+  const photo = (manifest.photos[file] = { avif: [], webp: [] });
+  for (const [format, options] of Object.entries(FORMATS)) {
+    for (const width of WIDTHS) {
+      const src = await emit(`${id}-${width}.${format}`, () => {
+        made++;
+        const image = sharp(source).toColourspace('srgb').removeAlpha().linear(gain(file), 0);
+        if (crop) image.extract({ left: crop[0], top: crop[1], width: crop[2], height: crop[2] });
+        return image.resize(width)[format](options).toBuffer();
+      });
+      photo[format].push([width, src]);
+    }
+  }
+}
+
+// The hero croissant, cut out of its photo by hand with its own shadow, and toned slightly calmer.
+const HERO = join(ROOT, 'brand_assets/hero/plain-croissant-counter.png');
+const HERO_WIDTHS = [480, 800, 1200, 1700];
+{
+  const source = readFileSync(HERO);
+  const id = `plain-croissant-hero-${hash(source, JSON.stringify(FORMATS))}`;
+  const { width, height } = await sharp(source).metadata();
+  manifest.hero = { avif: [], webp: [], width, height };
+  for (const [format, options] of Object.entries(FORMATS)) {
+    for (const size of HERO_WIDTHS) {
+      const src = await emit(`${id}-${size}.${format}`, () => {
+        made++;
+        return sharp(source).resize(size)[format](options).toBuffer();
+      });
+      manifest.hero[format].push([size, src]);
+    }
+  }
+}
+
+for (const [name, logo] of Object.entries(LOGO)) {
+  const id = hash(readFileSync(join(LOGOS, logo.file)), JSON.stringify(logo));
+  const width = Math.round((logo.box.width / logo.box.height) * logo.height);
+  const srcs = [];
+  for (const scale of [1, 2, 3]) {
+    srcs.push(
+      await emit(`logo-${name}-${id}-${scale}x.webp`, async () => {
+        const drawn = await trimmed(logo).resize({ height: logo.height * scale }).png().toBuffer();
+        const { width: w, height: h } = await sharp(drawn).metadata();
+        // Recoloured by filling the logo's own outline, so the artwork can't change.
+        const image = logo.colour ? sharp({ create: { width: w, height: h, channels: 4, background: logo.colour } }).composite([{ input: drawn, blend: 'dest-in' }]) : sharp(drawn);
+        return image.webp({ lossless: true }).toBuffer();
+      }),
+    );
+  }
+  manifest.logos[name] = { width, height: logo.height, srcs };
+}
+
+// Icons: the hat on a Parchment square, filling 72% of the width.
+for (const [name, size] of [['icon-32', 32], ['icon-192', 192], ['icon-512', 512], ['apple-touch-icon', 180]]) {
+  const hat = await trimmed(LOGO.icon).resize({ width: Math.round(size * 0.72) }).toBuffer();
+  await sharp({ create: { width: size, height: size, channels: 3, background: PARCHMENT } })
+    .composite([{ input: hat }]).png().toFile(join(BRAND, `${name}.png`));
+}
+
+// Social image: logo on Parchment beside a real photo, never on top of it.
+// Cropped in by 30px, because the croissant's right tip stops flat there in the original.
+const og = await sharp(join(PHOTOS, 'Plain Croissant.png')).removeAlpha().extract({ left: 0, top: 30, width: 2350, height: 2350 }).resize(630, 630).toBuffer();
+const tile = await sharp({ create: { width: 630, height: 630, channels: 3, background: SUNK } })
+  .composite([{ input: og, blend: 'multiply' }]).png().toBuffer();
+const ogLogo = await trimmed(LOGO.side).resize({ width: 420 }).toBuffer();
+await sharp({ create: { width: 1200, height: 630, channels: 3, background: PARCHMENT } })
+  .composite([{ input: tile, left: 570, top: 0 }, { input: ogLogo, left: 75, top: 271 }])
+  .jpeg({ quality: 86 }).toFile(join(BRAND, 'og.jpg'));
+
+for (const f of readdirSync(IMG)) if (!keep.has(f)) rmSync(join(IMG, f));
+writeFileSync(join(ROOT, '.cache/images.json'), JSON.stringify(manifest));
+console.log(`images: ${Object.keys(manifest.photos).length} photos, ${made} files encoded, ${keep.size - made} reused`);

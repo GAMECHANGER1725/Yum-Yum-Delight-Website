@@ -1,5 +1,17 @@
+# Dependencies and build output
+node_modules/
+dist/
+.cache/
+public/img/
+public/brand/
+
+# Local screenshots
+temporary screenshots/
+
 # Local Netlify folder
 .netlify
 
 # Private invoicing automation lives in its own private repo
 invoicing/
+
+.DS_Store
