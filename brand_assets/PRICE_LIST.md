@@ -1,6 +1,6 @@
 # Yum Yum Delight wholesale price list
 
-> Prices as of 12 December 2026. All prices are GST-inclusive, except Pav, which is GST-free. Wholesale only.
+> Prices as of 27 December 2026. All prices are GST-inclusive, except Pav, which is GST-free. Wholesale only.
 
 ## Croissants
 
@@ -32,18 +32,20 @@
 | Almond Croissant Box of 4 | $9.70 (Large) · $7.50 (Medium) |
 | Almond Croissant Box of 6 | $14.40 (Large) · $9.00 (Small) |
 | Chocolate Croissant Box of 3 | $8.49 (Large) · $6.82 (Medium) |
-| Chocolate Croissant Box of 4 | $11.60 (Large) |
-| Chocolate Croissant Box of 6 | $9.55 (Small) |
+| Chocolate Croissant Box of 4 | $11.60 (Large) · $8.20 (Medium) |
+| Chocolate Croissant Box of 6 | $16.90 (Large) · $9.55 (Small) |
 | Matcha Croissant Box of 3 | $8.03 (Medium) |
 | Lemon Croissant Box of 3 | $8.03 (Medium) |
-| Pistachio Croissant Box of 3 | $10.43 (Medium) |
+| Pistachio Croissant Box of 3 | $12.40 (Large) · $10.43 (Medium) |
 | Nutella Croissant Box of 3 | $7.45 (Medium) |
 | Cookies Croissant Box of 3 | $10.90 (Large) |
 | Apple Crumble Croissant Box of 3 | $9.64 (Large) |
-| Flavours Croissant Box of 3 | $9.40 (Large) |
-| Flavours Croissant Box of 4 | $12.27 (Large) · $9.60 (Medium) |
+| Flavours Croissant Box of 3 | $9.64 (Large) |
+| Flavours Croissant Box of 4 | $12.52 (Large) · $9.60 (Medium) |
 | Nutella Croissant Box of 4 | $12.52 (Large) |
 | Flavours Croissant Box of 6 | $18.28 (Large) · $10.50 (Small) |
+| Nutella Croissant Box of 6 | $10.60 (Small) |
+| Apple Crumble Croissant Box of 6 | $9.76 (Small) |
 | Roulade Flavour Croissant Box of 4 | $13.00 (Large) |
 
 ---
@@ -72,7 +74,7 @@
 | Lemon Tart | $2.85 | $1.92 |
 | Lemon Meringue Tart | $3.00 | $1.92 |
 | Chocolate Tart | $2.85 | $1.92 |
-| Caramel Tart | $2.85 | $1.92 |
+| Caramel Tart | $2.95 | $1.92 |
 | Apple Tart | $3.00 | $1.92 |
 | Blueberry Tart | $3.00 | $1.92 |
 | Fresh Fruit Tart | $3.00 | $1.92 |
@@ -86,14 +88,21 @@
 | Custard Tart Box of 4 | $9.70 |
 | Custard Tart Deep Box of 4 | $10.08 |
 | Lemon Tart Box of 4 | $12.50 |
-| Chocolate Tart Box of 4 | $12.15 |
+| Chocolate Tart Box of 4 | $12.50 |
 | Fruit Tart Box of 4 | $12.75 |
 | Blueberry Almond Tart Box of 4 | $12.75 |
+| Apple Tart Box of 4 | $12.75 |
+| Caramel Tart Box of 4 | $12.75 |
+| Lemon Meringue Tart Box of 4 | $12.75 |
+| Mixed Tart Box of 4 | $11.70 |
 | Mini Tart Box of 6 | $12.00 (Mini) |
 | Lemon Tart Box of 6 | $18.40 |
-| Chocolate Tart Box of 6 | $18.10 |
+| Lemon Meringue Tart Box of 6 | $19.00 |
+| Chocolate Tart Box of 6 | $18.20 |
 | Blueberry Tart Box of 6 | $19.00 |
 | Fruit Tart Box of 6 | $19.00 |
+| Apple Tart Box of 6 | $19.00 |
+| Caramel Tart Box of 6 | $19.00 |
 
 ---
 
@@ -120,12 +129,13 @@
 
 | Product | Price |
 |---------|-------|
-| Mini Danish Box of 6 | $7.60 (Mini) |
-| Mini Snail Box of 6 | $7.60 (Mini) |
+| Mini Danish Box of 6 | $7.80 (Mini) |
+| Mini Fresh Mixed Fruit Danish Box of 6 | $10.12 (Mini) |
+| Mini Snail Box of 6 | $7.80 (Mini) |
 | Medium Round Premium Danish Box of 3 | $6.80 (Medium) |
 | Large Snail Box of 4 | $8.60 (Large) |
-| Large Danish Box of 4 | $9.08 (Large) |
-| Large Premium Danish Box of 4 | $11.20 (Large) · $9.20 (Small) |
+| Large Danish Box of 4 | $9.40 (Large) |
+| Large Premium Danish Box of 4 | $11.32 (Large) · $9.20 (Small) |
 | Medium Premium Danish Box of 4 | $10.83 (Medium) |
 | Mini Premium Danish Box of 6 | $9.20 (Mini) |
 | Large Danish Box of 6 | $13.60 (Large) |
@@ -141,6 +151,7 @@
 | Jam Tella Ball | $1.55 | $1.26 |
 | Pistachio Tella Ball | $2.50 | — |
 | Nutella Ball | $1.80 | — |
+| Plain Donut Ball | $1.10 | — |
 
 ### Tella Ball Boxes
 
@@ -170,7 +181,9 @@
 | Product | Price |
 |---------|-------|
 | Cronut Box of 4 | $12.20 |
+| Mixed Cronut Box of 4 | $12.00 |
 | Cronut Box of 6 | $18.10 |
+| Cinnamon Cronut Box of 6 | $16.60 |
 
 ---
 
@@ -202,6 +215,7 @@
 | Spinach & Feta Scroll | $2.45 | GST |
 | Spinach & Feta Scroll Box of 4 | $10.60 | GST |
 | Vegemite Cheese Scroll | $2.20 | GST |
+| Eggless Plain Croissant Box of 6 | $14.02 | GST |
 
 ---
 

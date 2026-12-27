@@ -24,12 +24,12 @@ const list = { categories, products };
 const listed = products.flatMap((p) => p.prices.map((price) => `${p.name} | ${price.size} | ${price.amount}`));
 const raw = readFileSync(PRICE_LIST, 'utf8').split('\n').filter((l) => /^\|.*\$\d/.test(l));
 const rawPrices = raw.join('\n').match(/\$\d+\.\d{2}/g) ?? [];
-if (products.length !== 112 || raw.length !== 112) fail('PRICE_LIST.md', `expected 112 products, parsed ${products.length}, counted ${raw.length}`);
-if (listed.length !== 175 || rawPrices.length !== 175) fail('PRICE_LIST.md', `expected 175 prices, parsed ${listed.length}, counted ${rawPrices.length}`);
+if (products.length !== 126 || raw.length !== 126) fail('PRICE_LIST.md', `expected 126 products, parsed ${products.length}, counted ${raw.length}`);
+if (listed.length !== 192 || rawPrices.length !== 192) fail('PRICE_LIST.md', `expected 192 prices, parsed ${listed.length}, counted ${rawPrices.length}`);
 const amounts = new Set(rawPrices);
 
 // The date on the price list moves with the prices. After a price change, update both lines here and the date in PRICE_LIST.md.
-const PRICED = { date: '12 December 2026', sha: '9f2abdcd15880cd3' };
+const PRICED = { date: '27 December 2026', sha: '9fe0e71b8f9610f5' };
 const pricesSha = createHash('sha256').update([...listed].sort().join('\n')).digest('hex').slice(0, 16);
 if (pricesSha !== PRICED.sha && priceDate() === PRICED.date) fail('PRICE_LIST.md', `prices changed, but the date still says ${PRICED.date}`);
 else if (pricesSha !== PRICED.sha || priceDate() !== PRICED.date) fail('verify-content.mjs', `new price date: set PRICED to { date: '${priceDate()}', sha: '${pricesSha}' }`);

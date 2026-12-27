@@ -58,6 +58,8 @@ Direct and confident, written for café owners and distributors. Facts and price
 ## Product range
 
 > **Only price source**: `brand_assets/PRICE_LIST.md`. The site and its checks read prices from that file at build time. Never type a price by hand or estimate one.
+> Prices are as of 27 December 2026, matched to the latest invoices. The master list is kept in the private invoicing folder; when it changes, copy it here. This repo is public: list prices only, never customer names or customer special prices.
+> After a price change, set the date at the top of `PRICE_LIST.md` and the counts, date and hash in `scripts/verify-content.mjs` (`npm run verify` prints the new hash).
 
 **Categories**: Croissants, Muffins, Tarts, Danish, Tella Balls, Cronuts, Gourmet Cronuts, Bread & savoury
 
