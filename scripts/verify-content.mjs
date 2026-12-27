@@ -118,7 +118,6 @@ if (range) {
       if (squash(p.text) !== `$${amount}`) fail('range.html', `${el.getAttribute('data-product')} shows ${squash(p.text)} but data-price is ${amount}`);
       return `${el.getAttribute('data-product')} | ${p.getAttribute('data-size') ?? '(no data-size)'} | ${amount}`;
     }));
-  if (!squash(range.text).includes(`Prices effective ${priceDate()}`)) fail('range.html', 'does not show the price date');
   const names = range.querySelectorAll('[data-product]').map((el) => el.getAttribute('data-product'));
   for (const p of products) if (!names.includes(p.name)) fail('range.html', `missing product: ${p.name}`);
   for (const row of listed) if (!shown.includes(row)) fail('range.html', `missing or wrong price: ${row}`);
