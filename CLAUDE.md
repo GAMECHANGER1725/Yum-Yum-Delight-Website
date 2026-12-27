@@ -5,6 +5,7 @@
 
 ## Project Context
 - After reading this file, read `PROJECT.md` in brand_assets for full business context, brand, products, and page requirements.
+- **Prices:** `brand_assets/PRICE_LIST.md` is the only source. On `main`, a price change also needs the `PRICES` table in `products.html`; the steps are in `PROJECT.md` under Product Range.
 
 ## Reference Images
 - If a reference image is provided: match layout, spacing, typography, and color exactly. Swap in placeholder content (images via `https://placehold.co/`, generic copy). Do not improve or add to the design.

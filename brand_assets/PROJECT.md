@@ -59,12 +59,16 @@ Best value — artisan quality at prices competitors can't match. Not premium, n
 
 > **Source of truth**: `brand_assets/PRICE_LIST.md` and `brand_assets/Yum_Yums_Delight_Price_List_2026.xlsx`
 > Never invent or estimate prices. Always read from those files.
+> Prices are as of 27 December 2026, matched to the latest invoices. The master list is kept in the private invoicing folder; when it changes, update both files here.
+> These files are public: list prices only, never customer names or customer special prices.
+> The pages on `main` don't read the list. After a price change, also update the `PRICES` table near the end of `products.html` (it shows the lowest price of each product). The rebuild reads `PRICE_LIST.md` by itself.
+> The small Pistachio Tella Ball has no confirmed price, so it is left blank.
 
 **Categories**: Croissants · Muffins · Tarts · Danish · Tella Balls · Cronuts · Gourmet Cronuts
 
 **Sizes**: Large / Medium / Small / Mini / Box (varies by product)
 
-**Price range**: $0.83 (Plain Croissant Small) → $20.80 (Gourmet Cronut Box of 6) — all GST-inclusive
+**Price range**: $0.84 (Plain Croissant Small) → $20.80 (Gourmet Cronut Box of 6) — all GST-inclusive
 
 **Hero product**: Gourmet Cronuts — highest margin, most distinctive, use prominently in website and marketing
 
